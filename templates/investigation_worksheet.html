@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Investigation Worksheet{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / ANALYST WORKSPACE</p>
+        <h1>Investigation Worksheet</h1>
+        <p class="subtitle">
+            Incident #{{ incident.id }} — {{ incident.title }}
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        {{ worksheet.review_status if worksheet else "Draft" }}
+    </div>
+</header>
+
+<div class="detail-actions">
+    <a href="{{ url_for('incident_detail', incident_id=incident.id) }}">
+        ← Back to Incident
+    </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Investigation Information</h3>
+            <p>
+                Document your findings using the available incident
+                evidence. Distinguish confirmed observations from
+                assumptions.
+            </p>
+        </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('investigation_worksheet', incident_id=incident.id) }}"
+          class="worksheet-form">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="analyst_name">Analyst Name</label>
+        <input
+            type="text"
+            id="analyst_name"
+            name="analyst_name"
+            value="{{ worksheet.analyst_name or '' if worksheet else '' }}"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+            {% if not worksheet or worksheet.review_status == 'Draft' %}required{% endif %}
+        >
+
+        <label for="investigation_summary">
+            1. Investigation Summary
+        </label>
+        <p class="field-help">
+            What happened? Summarize the incident and the activity
+            under investigation.
+        </p>
+        <textarea
+            id="investigation_summary"
+            name="investigation_summary"
+            rows="5"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+            {% if not worksheet or worksheet.review_status == 'Draft' %}required{% endif %}
+        >{{ worksheet.investigation_summary or '' if worksheet else '' }}</textarea>
+
+        <label for="suspicious_indicators">
+            2. Suspicious Indicators
+        </label>
+        <p class="field-help">
+            Identify the specific evidence and explain why the
+            observed activity is suspicious.
+        </p>
+        <textarea
+            id="suspicious_indicators"
+            name="suspicious_indicators"
+            rows="5"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+            {% if not worksheet or worksheet.review_status == 'Draft' %}required{% endif %}
+        >{{ worksheet.suspicious_indicators or '' if worksheet else '' }}</textarea>
+
+        <label for="potential_impact">
+            3. Potential Impact
+        </label>
+        <p class="field-help">
+            Explain the systems, accounts, data or services that
+            could be affected.
+        </p>
+        <textarea
+            id="potential_impact"
+            name="potential_impact"
+            rows="4"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+            {% if not worksheet or worksheet.review_status == 'Draft' %}required{% endif %}
+        >{{ worksheet.potential_impact or '' if worksheet else '' }}</textarea>
+
+        <label for="recommended_actions">
+            4. Recommended Actions
+        </label>
+        <p class="field-help">
+            Propose proportionate investigation, containment,
+            recovery or prevention actions.
+        </p>
+        <textarea
+            id="recommended_actions"
+            name="recommended_actions"
+            rows="5"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+            {% if not worksheet or worksheet.review_status == 'Draft' %}required{% endif %}
+        >{{ worksheet.recommended_actions or '' if worksheet else '' }}</textarea>
+
+        <label for="additional_observations">
+            5. Additional Observations
+        </label>
+        <p class="field-help">
+            Record other relevant findings, limitations or
+            unresolved questions.
+        </p>
+        <textarea
+            id="additional_observations"
+            name="additional_observations"
+            rows="4"
+            {% if worksheet and worksheet.review_status != 'Draft' %}readonly{% endif %}
+        >{{ worksheet.additional_observations or '' if worksheet else '' }}</textarea>
+
+        {% if not worksheet or worksheet.review_status == 'Draft' %}
+
+            <div class="worksheet-actions">
+                <button type="submit" name="action" value="save_draft">
+                    Save Draft
+                </button>
+
+                <button type="submit" name="action" value="submit_review"
+                        class="secondary-button">
+                    Submit for Review
+                </button>
+            </div>
+
+        {% endif %}
+
+    </form>
+</section>
+
+{% if worksheet and worksheet.review_status in
+   ['Submitted for Review', 'Reviewed'] %}
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Senior Analyst Review</h3>
+            <p>Review details and feedback.</p>
+        </div>
+    </div>
+
+    <div class="review-information">
+        <p>
+            <strong>Status:</strong>
+            {{ worksheet.review_status }}
+        </p>
+
+        <p>
+            <strong>Submitted:</strong>
+            {{ worksheet.submitted_at }}
+        </p>
+
+        {% if worksheet.review_status == 'Submitted for Review' %}
+
+            <form method="POST"
+                  action="{{ url_for('investigation_worksheet', incident_id=incident.id) }}"
+                  class="worksheet-form">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden" name="action"
+                       value="mark_reviewed">
+
+                <label for="reviewer_name">Reviewer Name</label>
+                <input
+                    type="text"
+                    id="reviewer_name"
+                    name="reviewer_name"
+                    required
+                >
+
+                <label for="review_notes">Review Notes</label>
+                <textarea
+                    id="review_notes"
+                    name="review_notes"
+                    rows="5"
+                    required
+                ></textarea>
+
+                <div class="worksheet-actions">
+                    <button type="submit">
+                        Mark as Reviewed
+                    </button>
+                </div>
+
+            </form>
+
+        {% else %}
+
+            <p>
+                <strong>Reviewer:</strong>
+                {{ worksheet.reviewer_name }}
+            </p>
+
+            <div class="detail-section">
+                <h3>Review Feedback</h3>
+                <div class="raw-event">
+                    {{ worksheet.review_notes }}
+                </div>
+            </div>
+
+            <p>
+                <strong>Reviewed:</strong>
+                {{ worksheet.reviewed_at }}
+            </p>
+
+        {% endif %}
+    </div>
+</section>
+
+{% endif %}
+
+{% endblock %}

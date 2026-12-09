@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}SecureWatch | Security Operations{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>SecureWatch</h2>
+                <span>SECURITY OPERATIONS</span>
+            </div>
+        </div>
+
+        <nav>
+            <p class="nav-label">WORKSPACE</p>
+
+            <a href="{{ url_for('home') }}"
+               class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">
+                ▦ Dashboard
+            </a>
+
+            <a href="{{ url_for('events') }}"
+               class="nav-link {% if request.endpoint == 'events' %}active{% endif %}">
+                ◈ Security Events
+            </a>
+
+            <a href="{{ url_for('alerts') }}"
+               class="nav-link {% if request.endpoint == 'alerts' %}active{% endif %}">
+                ⚑ Security Alerts
+            </a>
+
+            {% if 'incidents' in available_endpoints %}
+            <a href="{{ url_for('incidents') }}"
+               class="nav-link {% if request.endpoint in ['incidents', 'incident_detail', 'incident_assessment'] %}active{% endif %}">
+                ◉ Incidents
+            </a>
+            {% endif %}
+
+
+            {% if 'about' in available_endpoints %}
+            <a href="{{ url_for('about') }}"
+               class="nav-link {% if request.endpoint == 'about' %}active{% endif %}">
+                ⓘ About
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Application Ready
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        {% block content %}{% endblock %}
+
+        <footer class="footer">
+            <span>SecureWatch Security Monitoring Platform</span>
+            <span>Defensive Security Lab</span>
+        </footer>
+
+    </main>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

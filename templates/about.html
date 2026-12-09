@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | About{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / PROJECT INFORMATION</p>
+        <h1>About SecureWatch</h1>
+        <p class="subtitle">
+            A Mini-SOC platform for security event analysis and incident response.
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Project Information
+    </div>
+</header>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Project Overview</h3>
+            <p>Purpose and scope of the SecureWatch platform.</p>
+        </div>
+    </div>
+
+    <div class="incident-overview">
+        <p>
+            SecureWatch is a cybersecurity operations platform designed
+            to demonstrate core Security Operations Centre (SOC)
+            workflows through log analysis, threat detection, event
+            correlation and incident investigation.
+        </p>
+
+        <p>
+            It processes security log records, identifies suspicious
+            activity patterns, generates alerts, associates relevant
+            evidence with incidents and supports structured incident
+            assessment.
+        </p>
+
+        <p>
+            The platform provides investigators with security event
+            records, detection results, incident timelines, evidence
+            inventories and response recommendations.
+        </p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Core Capabilities</h3>
+            <p>Functional areas implemented in SecureWatch.</p>
+        </div>
+    </div>
+
+    <div class="incident-overview">
+        <ul>
+            <li>
+                <strong>Log Processing:</strong>
+                Ingesting and normalizing structured security log records.
+            </li>
+
+            <li>
+                <strong>Threat Detection:</strong>
+                Identifying suspicious patterns through defined detection rules.
+            </li>
+
+            <li>
+                <strong>Event Correlation:</strong>
+                Associating related security events with generated alerts.
+            </li>
+
+            <li>
+                <strong>Incident Management:</strong>
+                Grouping relevant alerts and maintaining investigation records.
+            </li>
+
+            <li>
+                <strong>Evidence Analysis:</strong>
+                Reviewing supporting events, trigger events and chronological timelines.
+            </li>
+
+            <li>
+                <strong>Incident Assessment:</strong>
+                Documenting findings, potential impact, investigation unknowns and response recommendations.
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Operational Scope</h3>
+            <p>How the current platform operates.</p>
+        </div>
+    </div>
+
+    <div class="incident-overview">
+        <p>
+            SecureWatch currently supports controlled log ingestion
+            and manually initiated detection and investigation workflows.
+        </p>
+
+        <p>
+            It is a Mini-SOC demonstration platform, not a continuously
+            operating monitoring service or an endpoint detection and
+            response (EDR) agent.
+        </p>
+
+        <p>
+            Detection results and response recommendations are intended
+            to support human investigation. An alert alone does not
+            establish that malicious activity or account compromise
+            has occurred.
+        </p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Project Information</h3>
+            <p>Development and training details.</p>
+        </div>
+    </div>
+
+    <div class="incident-overview">
+        <p><strong>Project Name:</strong> SecureWatch</p>
+        <p><strong>Project Developer:</strong> Eya George Ibezimako</p>
+        <p><strong>Training Track:</strong> Cybersecurity Operations</p>
+        <p><strong>Project Focus:</strong> Log Analysis, Threat Detection, Event Correlation and Incident Response</p>
+        <p><strong>Platform Type:</strong> Mini-SOC Security Operations Platform</p>
+    </div>
+</section>
+
+{% endblock %}

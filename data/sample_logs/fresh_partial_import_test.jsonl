@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-03T11:00:00","hostname":"DEMO-PARTIAL-HOST","username":"partial_test_user","event_type":"login_success","severity":"Low","description":"Valid event for fresh partial-import test"}
+{"timestamp": "2026-12-03T11:01:00", "hostname":"DEMO-PARTIAL-HOST",
+{"timestamp":"2026-12-03T11:02:00","hostname":"DEMO-PARTIAL-HOST","username":"partial_test_user","event_type":"login_failed","severity":"Medium","description":"Second valid event for fresh partial-import test"}
+["This is not a JSON object"]

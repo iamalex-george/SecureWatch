@@ -1,0 +1,7 @@
+{"timestamp":"2026-11-21T08:00:00","hostname":"LAB-SERVER-01","username":"alex_test","event_type":"login_success","severity":"Low","description":"Successful laboratory user login"}
+{"timestamp":"2026-11-21T08:05:00","hostname":"LAB-SERVER-01","username":"unknown_test","event_type":"login_failed","severity":"Medium","description":"Failed login attempt"}
+{"timestamp":"2026-11-21T08:05:30","hostname":"LAB-SERVER-01","username":"unknown_test","event_type":"login_failed","severity":"Medium","description":"Repeated failed login attempt"}
+{"timestamp":"2026-11-21T08:06:00","hostname":"LAB-SERVER-01","username":"unknown_test","event_type":"login_failed","severity":"Medium","description":"Repeated failed login attempt"}
+{"timestamp":"2026-11-21T08:07:00","hostname":"LAB-SERVER-01","username":"unknown_test","event_type":"login_success","severity":"Medium","description":"Successful login following repeated failures"}
+{"timestamp":"2026-11-21T08:10:00","hostname":"LAB-SERVER-01","username":"admin_test","event_type":"privilege_change","severity":"High","description":"Laboratory account privilege level changed"}
+{"timestamp":"2026-11-21T08:15:00","hostname":"LAB-SERVER-01","username":"service_test","event_type":"service_started","severity":"Low","description":"Laboratory test service started"}

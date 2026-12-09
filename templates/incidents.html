@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Incidents{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / CASE MANAGEMENT</p>
+        <h1>Security Incidents</h1>
+        <p class="subtitle">
+            Review security incidents, investigation notes and associated alerts.
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Incident Records
+    </div>
+</header>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Incident Register</h3>
+            <p>Recorded incidents and their investigation status.</p>
+        </div>
+
+        <span class="record-count">
+            {{ incident_records|length }} Incidents
+        </span>
+    </div>
+
+    {% if incident_records %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>INCIDENT</th>
+                    <th>SEVERITY</th>
+                    <th>STATUS</th>
+                    <th>ALERTS</th>
+                    <th>NOTES</th>
+                    <th>OPENED</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for incident in incident_records %}
+                <tr>
+                    <td>#{{ incident.id }}</td>
+
+                    <td>
+                        <strong>
+                            <a href="{{ url_for('incident_detail', incident_id=incident.id) }}">
+                                {{ incident.title }}
+                            </a>
+                        </strong>
+                        <br>
+                        {{ incident.summary or "No summary available" }}
+                    </td>
+
+                    <td>
+                        <span class="severity-name {{ incident.severity|lower if incident.severity and incident.severity|lower in ['high', 'medium', 'low'] else 'unknown' }}">
+                            {{ incident.severity or "Unknown" }}
+                        </span>
+                    </td>
+
+                    <td>{{ incident.status or "Unknown" }}</td>
+
+                    <td>{{ incident.alert_count }}</td>
+
+                    <td>{{ incident.note_count }}</td>
+
+                    <td>{{ incident.opened_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No security incidents have been recorded yet.
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

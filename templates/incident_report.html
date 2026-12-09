@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureWatch | Incident Report #{{ report.incident.id }}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .report {
+            max-width: 1050px;
+            margin: auto;
+            padding: 40px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+
+        .report-header {
+            padding-bottom: 25px;
+            margin-bottom: 25px;
+            border-bottom: 3px solid #1d4ed8;
+        }
+
+        .brand {
+            color: #1d4ed8;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            margin: 10px 0 5px;
+            font-size: 27px;
+        }
+
+        h2 {
+            margin: 0 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 17px;
+        }
+
+        h3 {
+            margin: 18px 0 8px;
+            font-size: 14px;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        .metadata {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 25px;
+            margin-top: 20px;
+        }
+
+        .metadata p,
+        .field p {
+            margin: 5px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            margin: 28px 0;
+            page-break-inside: auto;
+        }
+
+        .field {
+            margin: 13px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .field strong {
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .finding,
+        .note,
+        .worksheet {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            page-break-inside: avoid;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 3px 9px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            margin: 12px 0;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th,
+        td {
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+
+        ul {
+            padding-left: 22px;
+        }
+
+        li {
+            margin: 5px 0;
+        }
+
+        .empty {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .report-footer {
+            margin-top: 40px;
+            padding-top: 15px;
+            border-top: 1px solid #cbd5e1;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .report {
+                max-width: none;
+                padding: 15px;
+                border: none;
+            }
+
+            .section,
+            .finding,
+            .note,
+            .worksheet {
+                break-inside: avoid;
+            }
+
+            table {
+                break-inside: auto;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+        }
+
+        @media screen and (max-width: 650px) {
+            body {
+                padding: 10px;
+            }
+
+            .report {
+                padding: 20px;
+            }
+
+            .metadata {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<main class="report">
+
+    <header class="report-header">
+        <div class="brand">SECUREWATCH | SECURITY OPERATIONS</div>
+        <h1>Incident Investigation Report</h1>
+        <p class="muted">{{ report.incident.title }}</p>
+
+        <div class="metadata">
+            <p><strong>Incident ID:</strong> {{ report.incident.id }}</p>
+            <p><strong>Severity:</strong> {{ report.incident.severity or "Unknown" }}</p>
+            <p><strong>Status:</strong> {{ report.incident.status }}</p>
+            <p><strong>Investigation Priority:</strong> {{ report.assessment.investigation_priority }}</p>
+            <p><strong>Report Generated:</strong> {{ generated_at }}</p>
+            <p><strong>Prepared By:</strong> Eya George Ibezimako</p>
+        </div>
+    </header>
+
+    <section class="section">
+        <h2>1. Incident Overview</h2>
+
+        <div class="field">
+            <strong>Incident Summary</strong>
+            <p>{{ incident_details.summary or "No incident summary recorded." }}</p>
+        </div>
+
+        <div class="metadata">
+            <p><strong>Opened:</strong> {{ incident_details.opened_at or "Unavailable" }}</p>
+            <p><strong>Closed:</strong> {{ incident_details.closed_at or "Not closed" }}</p>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>2. Evidence Inventory</h2>
+
+        <div class="metadata">
+            <p><strong>Unique Security Events:</strong> {{ report.evidence_inventory.unique_event_count }}</p>
+            <p><strong>Linked Alerts:</strong> {{ report.evidence_summary.linked_alerts }}</p>
+            <p><strong>Assessment Findings:</strong> {{ report.evidence_summary.assessment_findings }}</p>
+            <p><strong>Investigation Notes:</strong> {{ report.evidence_summary.investigation_notes }}</p>
+            <p><strong>Trigger Associations:</strong> {{ report.evidence_inventory.evidence_associations.trigger }}</p>
+            <p><strong>Supporting Associations:</strong> {{ report.evidence_inventory.evidence_associations.supporting }}</p>
+            <p><strong>Affected Accounts:</strong> {{ report.evidence_inventory.usernames|join(", ") or "Not established" }}</p>
+            <p><strong>Affected Hosts:</strong> {{ report.evidence_inventory.hostnames|join(", ") or "Not established" }}</p>
+            <p><strong>First Recorded Event:</strong> {{ report.evidence_inventory.first_event_timestamp or "Unavailable" }}</p>
+            <p><strong>Last Recorded Event:</strong> {{ report.evidence_inventory.last_event_timestamp or "Unavailable" }}</p>
+        </div>
+
+        <div class="field">
+            <strong>Event IDs</strong>
+            <p>{{ report.evidence_inventory.event_ids|join(", ") or "None recorded" }}</p>
+        </div>
+
+        <h3>Event Type Distribution</h3>
+
+        {% if report.evidence_inventory.event_types %}
+        <table>
+            <thead>
+                <tr><th>Event Type</th><th>Count</th></tr>
+            </thead>
+            <tbody>
+                {% for event_type, count in report.evidence_inventory.event_types.items() %}
+                <tr><td>{{ event_type }}</td><td>{{ count }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No event types recorded.</p>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <h2>3. Assessment Findings</h2>
+
+        {% if report.assessment.findings %}
+            {% for finding in report.assessment.findings %}
+            <article class="finding">
+                <h3>{{ finding.alert_title }}</h3>
+
+                <p><strong>Alert ID:</strong> {{ finding.alert_id }}</p>
+                <p><strong>Detection Rule:</strong> {{ finding.rule_name }}</p>
+                <p><strong>Priority:</strong> {{ finding.priority }}</p>
+                <p><strong>Evidence Events:</strong> {{ finding.evidence_event_count }}</p>
+
+                <div class="field">
+                    <strong>Observation</strong>
+                    <p>{{ finding.observation }}</p>
+                </div>
+
+                <div class="field">
+                    <strong>Potential Impact</strong>
+                    <p>{{ finding.potential_impact }}</p>
+                </div>
+
+                <div class="field">
+                    <strong>Investigation Unknowns</strong>
+                    <p>{{ finding.unknowns }}</p>
+                </div>
+
+                <div class="field">
+                    <strong>Evidence Summary</strong>
+                    <p>{{ finding.evidence_summary }}</p>
+                </div>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty">No assessment findings are available.</p>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <h2>4. Evidence Timeline</h2>
+
+        {% for finding in report.assessment.findings %}
+            <h3>{{ finding.alert_title }}</h3>
+
+            {% if finding.evidence_timeline %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Timestamp</th>
+                        <th>Event Type</th>
+                        <th>Account</th>
+                        <th>Host</th>
+                        <th>Severity</th>
+                        <th>Evidence Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in finding.evidence_timeline %}
+                    <tr>
+                        <td>{{ event.event_id }}</td>
+                        <td>{{ event.timestamp }}</td>
+                        <td>{{ event.event_type }}</td>
+                        <td>{{ event.username or "Unknown" }}</td>
+                        <td>{{ event.hostname or "Unknown" }}</td>
+                        <td>{{ event.severity or "Unknown" }}</td>
+                        <td>{{ event.evidence_role }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty">No evidence timeline available for this finding.</p>
+            {% endif %}
+        {% endfor %}
+    </section>
+
+    <section class="section">
+        <h2>5. Analyst Investigation Worksheet</h2>
+
+        {% if worksheet %}
+        <div class="worksheet">
+            <p><strong>Review Status:</strong>
+                <span class="status">{{ worksheet.review_status }}</span>
+            </p>
+
+            <p><strong>Analyst:</strong> {{ worksheet.analyst_name or "Not recorded" }}</p>
+
+            <div class="field">
+                <strong>Investigation Summary</strong>
+                <p>{{ worksheet.investigation_summary or "Not recorded." }}</p>
+            </div>
+
+            <div class="field">
+                <strong>Suspicious Indicators</strong>
+                <p>{{ worksheet.suspicious_indicators or "Not recorded." }}</p>
+            </div>
+
+            <div class="field">
+                <strong>Potential Impact</strong>
+                <p>{{ worksheet.potential_impact or "Not recorded." }}</p>
+            </div>
+
+            <div class="field">
+                <strong>Recommended Actions</strong>
+                <p>{{ worksheet.recommended_actions or "Not recorded." }}</p>
+            </div>
+
+            <div class="field">
+                <strong>Additional Observations</strong>
+                <p>{{ worksheet.additional_observations or "None recorded." }}</p>
+            </div>
+
+            <p><strong>Submitted:</strong> {{ worksheet.submitted_at or "Not submitted" }}</p>
+
+            {% if worksheet.review_status == "Reviewed" %}
+            <hr>
+            <h3>Senior Analyst Review</h3>
+            <p><strong>Reviewer:</strong> {{ worksheet.reviewer_name }}</p>
+            <p><strong>Reviewed At:</strong> {{ worksheet.reviewed_at }}</p>
+            <div class="field">
+                <strong>Review Notes</strong>
+                <p>{{ worksheet.review_notes }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="empty">No analyst investigation worksheet has been created for this incident.</p>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <h2>6. Investigation Notes</h2>
+
+        {% if report.investigation_notes %}
+            {% for note in report.investigation_notes %}
+            <article class="note">
+                <p><strong>Note Type:</strong> {{ note.note_type }}</p>
+                <p><strong>Recorded:</strong> {{ note.created_at }}</p>
+                <p>{{ note.note }}</p>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty">No investigation notes are available.</p>
+        {% endif %}
+    </section>
+
+    <section class="section">
+        <h2>7. Response Recommendations</h2>
+
+        {% for phase, recommendations in report.response_recommendations.items() %}
+            <h3>{{ phase|title }}</h3>
+
+            {% if recommendations %}
+            <ul>
+                {% for recommendation in recommendations %}
+                <li>{{ recommendation }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty">No recommendations recorded for this phase.</p>
+            {% endif %}
+        {% endfor %}
+    </section>
+
+    <footer class="report-footer">
+        <p>
+            SecureWatch — Mini-SOC Security Monitoring and Incident Response Platform.
+        </p>
+        <p>
+            This report consolidates records available in SecureWatch at the time
+            of generation. Findings and recommendations should be validated
+            against the underlying evidence and organizational procedures.
+        </p>
+        <p>Prepared by Eya George Ibezimako | Cybersecurity Operations</p>
+    </footer>
+
+</main>
+</body>
+</html>

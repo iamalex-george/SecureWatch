@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Security Alerts{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / DETECTIONS</p>
+        <h1>Security Alerts</h1>
+        <p class="subtitle">
+            Review detected security activity and its associated evidence.
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Alert Records
+    </div>
+</header>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Generated Alerts</h3>
+            <p>Detection results and their linked evidence records.</p>
+        </div>
+
+        <span class="record-count">
+            {{ security_alerts|length }} Alerts
+        </span>
+    </div>
+
+    {% if security_alerts %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ALERT</th>
+                    <th>SEVERITY</th>
+                    <th>STATUS</th>
+                    <th>EVIDENCE</th>
+                    <th>CREATED</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for alert in security_alerts %}
+                <tr>
+                    <td>#{{ alert.id }}</td>
+
+                    <td>
+                        <strong>
+                            <a
+                                class="detail-link"
+                                href="{{ url_for('alert_detail', alert_id=alert.id) }}"
+                            >
+                                {{ alert.title }}
+                            </a>
+                        </strong>
+                        <br>
+                        <small>{{ alert.rule_name }}</small>
+                        <br>
+                        {{ alert.description or "No description" }}
+                    </td>
+
+                    <td>
+                        <span class="severity-name {{ alert.severity|lower if alert.severity and alert.severity|lower in ['high', 'medium', 'low'] else 'unknown' }}">
+                            {{ alert.severity or "Unknown" }}
+                        </span>
+                    </td>
+
+                    <td>{{ alert.status or "Unknown" }}</td>
+
+                    <td>
+                        {{ alert.evidence_count }} total
+                        <br>
+                        <small>
+                            {{ alert.trigger_count or 0 }} trigger /
+                            {{ alert.supporting_count or 0 }} supporting
+                        </small>
+                    </td>
+
+                    <td>{{ alert.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No security alerts have been generated yet.
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

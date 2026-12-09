@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Security Events{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / EVENT LOGS</p>
+        <h1>Security Events</h1>
+        <p class="subtitle">
+            Review recorded security events and their details.
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Event Records
+    </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="flash-message {{ category }}">
+            <p>{{ message }}</p>
+        </div>
+    {% endfor %}
+{% endwith %}
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Import Security Logs</h3>
+            <p>Upload a JSONL file for security event processing.</p>
+        </div>
+    </div>
+
+    <form
+        action="{{ url_for('upload_logs') }}"
+        method="POST"
+        enctype="multipart/form-data"
+    >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+            <label for="log_file">Select JSONL file</label>
+            <input
+                type="file"
+                id="log_file"
+                name="log_file"
+                accept=".jsonl"
+                required
+            >
+        </div>
+
+        <p>Accepted format: .jsonl | Maximum size: 5 MB</p>
+
+        <button type="submit">Upload and Process Logs</button>
+    </form>
+</section>
+
+{% if import_result %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Import Result</h3>
+            <p>Processing summary for {{ import_result.filename }}</p>
+        </div>
+
+        <span class="import-status {{ import_result.status|lower }}">
+            {{ import_result.status|capitalize }}
+        </span>
+    </div>
+
+    {% if import_result.already_imported %}
+        <p>
+            This file was previously imported. No new security events
+            were saved.
+        </p>
+        <p>
+            Previous import status:
+            {{ import_result.previous_status|capitalize }}
+        </p>
+        <p>
+            Previous import date:
+            {{ import_result.previous_imported_at or "Unavailable" }}
+        </p>
+    {% endif %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>PROCESSED</th>
+                    <th>FAILED</th>
+                    <th>SAVED</th>
+                    <th>STATUS</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{{ import_result.processed }}</td>
+                    <td>{{ import_result.failed }}</td>
+                    <td>{{ import_result.saved }}</td>
+                    <td>{{ import_result.status|capitalize }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    {% if import_result.errors %}
+        <h4>Processing Errors</h4>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>LINE</th>
+                        <th>ERROR DETAILS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for error in import_result.errors %}
+                    <tr>
+                        <td>{{ error.line }}</td>
+                        <td>{{ error.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if import_result.errors_truncated %}
+        <p>
+            Only the first five errors are displayed.
+            Total failed records: {{ import_result.total_errors }}.
+        </p>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Import History</h3>
+            <p>Previously recorded log import activities.</p>
+        </div>
+
+        <span class="record-count">
+            {{ import_history|length }} Imports
+        </span>
+    </div>
+
+    {% if import_history %}
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>FILENAME</th>
+                    <th>SOURCE</th>
+                    <th>PROCESSED</th>
+                    <th>FAILED</th>
+                    <th>SAVED</th>
+                    <th>STATUS</th>
+                    <th>IMPORTED AT</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in import_history %}
+                <tr>
+                    <td>#{{ item.id }}</td>
+                    <td>{{ item.filename }}</td>
+                    <td>{{ item.source }}</td>
+                    <td>{{ item.processed_events }}</td>
+                    <td>{{ item.failed_events }}</td>
+                    <td>{{ item.saved_events }}</td>
+                    <td>{{ item.status|capitalize }}</td>
+                    <td>{{ item.imported_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        No log imports have been recorded yet.
+    </div>
+    {% endif %}
+</section>
+
+<section class="panel events-panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Event Records</h3>
+            <p>Chronological records stored in the SecureWatch database.</p>
+        </div>
+
+        <span class="record-count">
+            {{ security_events|length }} Records
+        </span>
+    </div>
+
+    {% if security_events %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>TIMESTAMP</th>
+                    <th>HOSTNAME</th>
+                    <th>USERNAME</th>
+                    <th>EVENT TYPE</th>
+                    <th>SEVERITY</th>
+                    <th>DESCRIPTION</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for event in security_events %}
+                <tr>
+                    <td>
+                        <a
+                            class="detail-link"
+                            href="{{ url_for('event_detail', event_id=event.id) }}"
+                        >
+                            #{{ event.id }}
+                        </a>
+                    </td>
+                    <td>{{ event.event_timestamp }}</td>
+                    <td>{{ event.hostname or "N/A" }}</td>
+                    <td>{{ event.username or "N/A" }}</td>
+                    <td>{{ event.event_type or "N/A" }}</td>
+
+                    <td>
+                        <span class="severity-name {{ event.severity|lower if event.severity and event.severity|lower in ['high', 'medium', 'low'] else 'unknown' }}">
+                            {{ event.severity or "Unknown" }}
+                        </span>
+                    </td>
+
+                    <td>{{ event.description or "No description" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No security events have been recorded yet.
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

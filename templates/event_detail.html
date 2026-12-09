@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Event Details{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / EVENT INVESTIGATION</p>
+        <h1>Event Details #{{ event.id }}</h1>
+        <p class="subtitle">
+            Examine the recorded security event and its associated evidence.
+        </p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Event Record
+    </div>
+</header>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Recorded Event Information</h3>
+            <p>Original event data retrieved from the security events database.</p>
+        </div>
+
+        <span class="record-count">Event #{{ event.id }}</span>
+    </div>
+
+    <div class="detail-grid">
+        <div>
+            <small>EVENT ID</small>
+            <p>#{{ event.id }}</p>
+        </div>
+
+        <div>
+            <small>TIMESTAMP</small>
+            <p>{{ event.event_timestamp }}</p>
+        </div>
+
+        <div>
+            <small>SOURCE</small>
+            <p>{{ event.source or "N/A" }}</p>
+        </div>
+
+        <div>
+            <small>HOSTNAME</small>
+            <p>{{ event.hostname or "N/A" }}</p>
+        </div>
+
+        <div>
+            <small>USERNAME</small>
+            <p>{{ event.username or "N/A" }}</p>
+        </div>
+
+        <div>
+            <small>EVENT TYPE</small>
+            <p>{{ event.event_type or "N/A" }}</p>
+        </div>
+
+        <div>
+            <small>SEVERITY</small>
+            <p>{{ event.severity or "Unknown" }}</p>
+        </div>
+
+        <div>
+            <small>RECORD CREATED</small>
+            <p>{{ event.created_at or "N/A" }}</p>
+        </div>
+    </div>
+
+    <div class="detail-section">
+        <h3>Event Description</h3>
+        <p>{{ event.description or "No description available." }}</p>
+    </div>
+
+    <div class="detail-section">
+        <h3>Raw Event Data</h3>
+        <pre class="raw-event">{{ event.raw_event or "No raw event data available." }}</pre>
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Related Security Alerts</h3>
+            <p>Alerts associated with this event as supporting or triggering evidence.</p>
+        </div>
+
+        <span class="record-count">{{ related_alerts|length }} Alerts</span>
+    </div>
+
+    {% if related_alerts %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ALERT ID</th>
+                    <th>TITLE</th>
+                    <th>RULE</th>
+                    <th>SEVERITY</th>
+                    <th>STATUS</th>
+                    <th>EVIDENCE ROLE</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for alert in related_alerts %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('alert_detail', alert_id=alert.id) }}">
+                            #{{ alert.id }}
+                        </a>
+                    </td>
+                    <td>{{ alert.title }}</td>
+                    <td>{{ alert.rule_name }}</td>
+                    <td>{{ alert.severity }}</td>
+                    <td>{{ alert.status }}</td>
+                    <td>{{ alert.evidence_role }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No security alerts are currently associated with this event.
+    </div>
+
+    {% endif %}
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Linked Incidents</h3>
+            <p>Incident investigations containing alerts associated with this event.</p>
+        </div>
+
+        <span class="record-count">{{ related_incidents|length }} Incidents</span>
+    </div>
+
+    {% if related_incidents %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>INCIDENT ID</th>
+                    <th>TITLE</th>
+                    <th>SEVERITY</th>
+                    <th>STATUS</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for incident in related_incidents %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('incident_detail', incident_id=incident.id) }}">
+                            #{{ incident.id }}
+                        </a>
+                    </td>
+                    <td>{{ incident.title }}</td>
+                    <td>{{ incident.severity }}</td>
+                    <td>{{ incident.status }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        This event is not currently linked to an incident.
+    </div>
+
+    {% endif %}
+
+</section>
+
+<div class="detail-actions">
+    <a href="{{ url_for('events') }}">Back to Events</a>
+</div>
+
+{% endblock %}

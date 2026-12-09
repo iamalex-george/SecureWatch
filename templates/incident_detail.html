@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Incident #{{ incident.id }}{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / INCIDENT DETAILS</p>
+        <h1>Incident #{{ incident.id }}</h1>
+        <p class="subtitle">{{ incident.title }}</p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Investigation Record
+    </div>
+</header>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Incident Overview</h3>
+            <p>Summary and current investigation status.</p>
+        </div>
+
+        <span class="severity-name {{ incident.severity|lower if incident.severity and incident.severity|lower in ['high', 'medium', 'low'] else 'unknown' }}">
+            {{ incident.severity or "Unknown" }}
+        </span>
+    </div>
+
+    <div class="incident-overview">
+        <p><strong>Title:</strong> {{ incident.title }}</p>
+        <p><strong>Status:</strong> {{ incident.status }}</p>
+        <p><strong>Opened:</strong> {{ incident.opened_at }}</p>
+        <p><strong>Closed:</strong> {{ incident.closed_at or "Not closed" }}</p>
+        <p><strong>Summary:</strong> {{ incident.summary or "No summary available." }}</p>
+    </div>
+
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Incident Assessment</h3>
+            <p>Review findings, evidence and response recommendations.</p>
+        </div>
+
+        <a href="{{ url_for('incident_assessment', incident_id=incident.id) }}"
+           class="nav-link">
+            View Assessment →
+        </a>
+    </div>
+
+    <div class="detail-actions">
+        <a href="{{ url_for('download_incident_report', incident_id=incident.id) }}"
+           class="detail-link">
+            Download Incident Report ↓
+        </a>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Analyst Investigation Worksheet</h3>
+            <p>
+                Document investigation findings, suspicious indicators,
+                potential impact and recommended response actions.
+            </p>
+        </div>
+
+        <span class="record-count">
+            {{ worksheet.review_status if worksheet else "Not Started" }}
+        </span>
+    </div>
+
+    <div class="detail-actions">
+        <a href="{{ url_for('investigation_worksheet', incident_id=incident.id) }}"
+           class="detail-link">
+            {% if worksheet %}
+                Open Investigation Worksheet →
+            {% else %}
+                Start Investigation Worksheet →
+            {% endif %}
+        </a>
+    </div>
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h3>Investigation Timeline</h3>
+            <p>Chronological record of linked events, alerts and investigation notes.</p>
+        </div>
+
+        <span class="record-count">
+            {{ timeline|length }} Entries
+        </span>
+    </div>
+
+    {% if timeline %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>TIMESTAMP</th>
+                    <th>ENTRY TYPE</th>
+                    <th>DETAILS</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for entry in timeline %}
+                <tr>
+                    <td>{{ entry.timeline_timestamp }}</td>
+                    <td>{{ entry.entry_type }}</td>
+                    <td>{{ entry.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No linked alerts, evidence or investigation notes are available for this incident.
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

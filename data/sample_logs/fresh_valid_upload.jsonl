@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-01T10:00:00","hostname":"DEMO-UPLOAD-HOST","username":"upload_test_user","event_type":"login_success","severity":"Low","description":"Successful login for fresh JSONL upload verification"}
+{"timestamp":"2026-12-01T10:02:00","hostname":"DEMO-UPLOAD-HOST","username":"upload_test_user","event_type":"file_access","severity":"Low","description":"Routine laboratory file access for upload verification"}

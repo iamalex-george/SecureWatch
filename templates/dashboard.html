@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Security Dashboard{% endblock %}
+
+{% block content %}
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">SECURITY MONITORING / OVERVIEW</p>
+                <h1>Security Dashboard</h1>
+                <p class="subtitle">Review security events, generated alerts and tracked incidents.</p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                Manual Log Analysis
+            </div>
+        </header>
+
+        <section class="metrics-grid">
+
+            <div class="metric-card">
+                <div class="metric-heading">
+                    <span>Security Events</span>
+                    <span class="metric-icon blue">◈</span>
+                </div>
+                <h2>{{ total_events }}</h2>
+                <p>Events in the database</p>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-heading">
+                    <span>Security Alerts</span>
+                    <span class="metric-icon orange">⚑</span>
+                </div>
+                <h2>{{ total_alerts }}</h2>
+                <p>Generated alerts</p>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-heading">
+                    <span>Total Incidents</span>
+                    <span class="metric-icon purple">◉</span>
+                </div>
+                <h2>{{ total_incidents }}</h2>
+                <p>Tracked incidents</p>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-heading">
+                    <span>Open Incidents</span>
+                    <span class="metric-icon red">!</span>
+                </div>
+                <h2>{{ open_incidents }}</h2>
+                <p>Awaiting investigation or resolution</p>
+            </div>
+
+        </section>
+
+        <section class="content-grid">
+
+            <div class="panel" id="alerts">
+                <div class="panel-header">
+                    <div>
+                        <h3>Alert Severity Distribution</h3>
+                        <p>Breakdown of generated security alerts</p>
+                    </div>
+                </div>
+
+                {% if alert_severity %}
+                    <div class="severity-list">
+                        {% for item in alert_severity %}
+                            <div class="severity-row">
+                                <span class="severity-name {{ item.severity|lower }}">
+                                    {{ item.severity }}
+                                </span>
+                                <strong>{{ item.total }}</strong>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No security alerts recorded yet.</p>
+                {% endif %}
+            </div>
+
+            <div class="panel" id="incidents">
+                <div class="panel-header">
+                    <div>
+                        <h3>Recent Incidents</h3>
+                        <p>Latest tracked security incidents</p>
+                    </div>
+                </div>
+
+                {% if recent_incidents %}
+                    <div class="incident-list">
+                        {% for incident in recent_incidents %}
+                            <div class="incident-item">
+                                <div>
+                                    <strong>{{ incident.title }}</strong>
+                                    <span>Incident #{{ incident.id }}</span>
+                                </div>
+                                <div class="incident-meta">
+                                    <span class="severity-name {{ incident.severity|lower }}">
+                                        {{ incident.severity }}
+                                    </span>
+                                    <span class="status-label">
+                                        {{ incident.status }}
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">No incidents recorded yet.</p>
+                {% endif %}
+            </div>
+
+        </section>
+
+        <section class="panel events-panel" id="events">
+            <div class="panel-header">
+                <div>
+                    <h3>Recent Security Events</h3>
+                    <p>Latest security events processed by SecureWatch</p>
+                </div>
+                <span class="record-count">{{ recent_events|length }} records</span>
+            </div>
+
+            {% if recent_events %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>TIME</th>
+                                <th>HOSTNAME</th>
+                                <th>USERNAME</th>
+                                <th>EVENT TYPE</th>
+                                <th>SEVERITY</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for event in recent_events %}
+                                <tr>
+                                    <td>{{ event.event_timestamp }}</td>
+                                    <td>{{ event.hostname or 'Unknown' }}</td>
+                                    <td>{{ event.username or 'Unknown' }}</td>
+                                    <td>{{ event.event_type or 'Unclassified' }}</td>
+                                    <td>
+                                        <span class="severity-name {{ (event.severity or 'unknown')|lower }}">
+                                            {{ event.severity or 'Unknown' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No security events available.</p>
+            {% endif %}
+        </section>
+{% endblock %}

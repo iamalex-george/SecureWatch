@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-02T14:00:00","hostname":"DEMO-DETECTION-HOST","username":"detection_login_user","event_type":"login_failed","severity":"Medium","description":"First failed login in detection rule test"}
+{"timestamp":"2026-12-02T14:01:00","hostname":"DEMO-DETECTION-HOST","username":"detection_login_user","event_type":"login_failed","severity":"Medium","description":"Second failed login in detection rule test"}
+{"timestamp":"2026-12-02T14:02:00","hostname":"DEMO-DETECTION-HOST","username":"detection_login_user","event_type":"login_failed","severity":"Medium","description":"Third failed login in detection rule test"}
+{"timestamp":"2026-12-02T14:03:00","hostname":"DEMO-DETECTION-HOST","username":"detection_login_user","event_type":"login_success","severity":"Medium","description":"Successful login following repeated failures"}
+{"timestamp":"2026-12-02T14:05:00","hostname":"DEMO-DETECTION-HOST","username":"detection_admin_user","event_type":"privilege_change","severity":"High","description":"Synthetic privilege change for detection rule test"}
+{"timestamp":"2026-12-02T14:06:00","hostname":"DEMO-DETECTION-HOST","username":"detection_service_user","event_type":"service_started","severity":"Low","description":"Synthetic service start for detection rule test"}

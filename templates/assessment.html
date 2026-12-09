@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}SecureWatch | Incident Assessment{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY OPERATIONS / INCIDENT ASSESSMENT</p>
+        <h1>Incident Assessment</h1>
+        <p class="subtitle">{{ report.incident.title }}</p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        Assessment Report
+    </div>
+</header>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Incident Overview</h3>
+            <p>Incident classification and investigation priority.</p>
+        </div>
+
+        <span class="severity-name {{ report.incident.severity|lower if report.incident.severity and report.incident.severity|lower in ['high', 'medium', 'low'] else 'unknown' }}">
+            {{ report.incident.severity or "Unknown" }}
+        </span>
+    </div>
+
+    <div class="incident-overview">
+        <p><strong>Incident ID:</strong> {{ report.incident.id }}</p>
+        <p><strong>Title:</strong> {{ report.incident.title }}</p>
+        <p><strong>Status:</strong> {{ report.incident.status }}</p>
+        <p><strong>Investigation Priority:</strong> {{ report.assessment.investigation_priority }}</p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Evidence Inventory</h3>
+            <p>Summary of evidence associated with this investigation.</p>
+        </div>
+    </div>
+
+    <div class="incident-overview">
+        <p><strong>Unique Security Events:</strong> {{ report.evidence_inventory.unique_event_count }}</p>
+        <p><strong>Linked Alerts:</strong> {{ report.evidence_summary.linked_alerts }}</p>
+        <p><strong>Assessment Findings:</strong> {{ report.evidence_summary.assessment_findings }}</p>
+        <p><strong>Investigation Notes:</strong> {{ report.evidence_summary.investigation_notes }}</p>
+        <p><strong>Trigger Associations:</strong> {{ report.evidence_inventory.evidence_associations.trigger }}</p>
+        <p><strong>Supporting Associations:</strong> {{ report.evidence_inventory.evidence_associations.supporting }}</p>
+        <p><strong>Event IDs:</strong> {{ report.evidence_inventory.event_ids|join(", ") }}</p>
+        <p><strong>Affected Accounts:</strong> {{ report.evidence_inventory.usernames|join(", ") or "Not established" }}</p>
+        <p><strong>Affected Hosts:</strong> {{ report.evidence_inventory.hostnames|join(", ") or "Not established" }}</p>
+        <p><strong>First Recorded Event:</strong> {{ report.evidence_inventory.first_event_timestamp or "Unavailable" }}</p>
+        <p><strong>Last Recorded Event:</strong> {{ report.evidence_inventory.last_event_timestamp or "Unavailable" }}</p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Assessment Findings</h3>
+            <p>Observations, potential impact and outstanding investigation questions.</p>
+        </div>
+
+        <span class="record-count">
+            {{ report.assessment.findings|length }} Findings
+        </span>
+    </div>
+
+    {% if report.assessment.findings %}
+
+    {% for finding in report.assessment.findings %}
+
+    <div class="incident-overview">
+        <h3>{{ finding.alert_title }}</h3>
+
+        <p><strong>Alert ID:</strong> {{ finding.alert_id }}</p>
+        <p><strong>Detection Rule:</strong> {{ finding.rule_name }}</p>
+        <p><strong>Priority:</strong> {{ finding.priority }}</p>
+        <p><strong>Evidence Events:</strong> {{ finding.evidence_event_count }}</p>
+
+        <p><strong>Observation:</strong> {{ finding.observation }}</p>
+        <p><strong>Potential Impact:</strong> {{ finding.potential_impact }}</p>
+        <p><strong>Investigation Unknowns:</strong> {{ finding.unknowns }}</p>
+        <p><strong>Evidence Summary:</strong> {{ finding.evidence_summary }}</p>
+    </div>
+
+    {% if not loop.last %}
+    <div class="divider"></div>
+    {% endif %}
+
+    {% endfor %}
+
+    {% else %}
+
+    <div class="empty-state">
+        No assessment findings are available for this incident.
+    </div>
+
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Evidence Timeline</h3>
+            <p>Security events grouped by assessment finding.</p>
+        </div>
+    </div>
+
+    {% for finding in report.assessment.findings %}
+
+    <h3>{{ finding.alert_title }}</h3>
+
+    {% if finding.evidence_timeline %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>EVENT ID</th>
+                    <th>TIMESTAMP</th>
+                    <th>EVENT TYPE</th>
+                    <th>ACCOUNT</th>
+                    <th>HOST</th>
+                    <th>SEVERITY</th>
+                    <th>EVIDENCE ROLE</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for event in finding.evidence_timeline %}
+                <tr>
+                    <td>{{ event.event_id }}</td>
+                    <td>{{ event.timestamp }}</td>
+                    <td>{{ event.event_type }}</td>
+                    <td>{{ event.username or "Unknown" }}</td>
+                    <td>{{ event.hostname or "Unknown" }}</td>
+                    <td>{{ event.severity or "Unknown" }}</td>
+                    <td>{{ event.evidence_role }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        No evidence timeline is available for this finding.
+    </div>
+
+    {% endif %}
+
+    {% endfor %}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Investigation Notes</h3>
+            <p>Recorded investigation observations and assessments.</p>
+        </div>
+
+        <span class="record-count">
+            {{ report.investigation_notes|length }} Notes
+        </span>
+    </div>
+
+    {% if report.investigation_notes %}
+
+    {% for note in report.investigation_notes %}
+
+    <div class="incident-overview">
+        <p><strong>Note Type:</strong> {{ note.note_type }}</p>
+        <p><strong>Recorded:</strong> {{ note.created_at }}</p>
+        <p>{{ note.note }}</p>
+    </div>
+
+    {% endfor %}
+
+    {% else %}
+
+    <div class="empty-state">
+        No investigation notes are available.
+    </div>
+
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Response Recommendations</h3>
+            <p>Suggested actions subject to investigation findings and authorization.</p>
+        </div>
+    </div>
+
+    {% for phase, recommendations in report.response_recommendations.items() %}
+
+    <div class="incident-overview">
+        <h3>{{ phase|title }}</h3>
+
+        {% if recommendations %}
+        <ul>
+            {% for recommendation in recommendations %}
+            <li>{{ recommendation }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>No recommendations recorded for this phase.</p>
+        {% endif %}
+    </div>
+
+    {% endfor %}
+</section>
+
+{% endblock %}
