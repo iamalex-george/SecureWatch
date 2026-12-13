@@ -64,3 +64,11 @@ SESSION_COOKIE_SECURE = os.environ.get(
 # File upload settings
 MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB
 ALLOWED_EXTENSIONS = {"jsonl"}
+
+# Database backend selection
+# DATABASE_URL is supplied by the hosting environment for PostgreSQL.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+DATABASE_BACKEND = (
+    "postgresql" if DATABASE_URL else "sqlite"
+)
