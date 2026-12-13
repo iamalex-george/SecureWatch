@@ -21,11 +21,14 @@ from modules.incident_manager import IncidentManager
 from modules.incident_assessment import IncidentAssessment
 from modules.incident_investigation import IncidentInvestigation
 from modules.log_processor import LogProcessor
+from modules.auth import auth_bp
 
 app = Flask(__name__)
 app.config.from_object("config")
 
 csrf = CSRFProtect(app)
+
+app.register_blueprint(auth_bp)
 
 
 @app.context_processor

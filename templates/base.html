@@ -54,10 +54,14 @@
             {% endif %}
         </nav>
 
-        <div class="sidebar-footer">
-            <span class="status-dot"></span>
-            Application Ready
-        </div>
+
+
+        {% if config.AUTH_ENABLED %}
+        <form method="POST" action="{{ url_for('auth.logout') }}" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="logout-button">Sign Out</button>
+        </form>
+        {% endif %}
     </aside>
 
     <main class="main-content">

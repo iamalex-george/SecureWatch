@@ -37,8 +37,6 @@ Thumbs.db
 *.backup-*
 
 # Public demo databases
-!database/securewatch.db
-!database/securewatch-demo-seed.db
 
 # Superseded technical report
 SecureWatch_Technical_Report.pdf

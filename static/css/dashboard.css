@@ -707,3 +707,187 @@ tbody tr:hover {
     background: #123322;
     border-color: #205c3b;
 }
+
+/* =========================================
+   SECUREWATCH PUBLIC DEMO LOGIN
+========================================= */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+        radial-gradient(circle at top right, #172a46 0%, transparent 42%),
+        #0b1120;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 440px;
+}
+
+.login-card {
+    width: 100%;
+    padding: 38px;
+    background: #111b2e;
+    border: 1px solid #233149;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 38px;
+}
+
+.login-brand .brand-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 11px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.login-brand h1 {
+    margin: 0;
+    color: #e5edf8;
+    font-size: 21px;
+}
+
+.login-brand span {
+    color: #8b9bb4;
+    font-size: 10px;
+    letter-spacing: 1.3px;
+}
+
+.login-heading {
+    margin-bottom: 27px;
+}
+
+.login-heading h2 {
+    margin: 0 0 9px;
+    color: #e5edf8;
+    font-size: 25px;
+}
+
+.login-heading p {
+    margin: 0;
+    color: #8b9bb4;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.login-form-group {
+    margin-bottom: 21px;
+}
+
+.login-form-group label {
+    display: block;
+    margin-bottom: 9px;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.login-form-group input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    color: #e5edf8;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+}
+
+.login-form-group input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.login-button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 7px;
+    color: #ffffff;
+    background: #2563eb;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.login-button:hover {
+    background: #1d4ed8;
+}
+
+.login-messages {
+    margin-bottom: 20px;
+}
+
+.login-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #233149;
+    color: #8b9bb4;
+    font-size: 11px;
+}
+
+.login-footer .status-dot {
+    width: 7px;
+    height: 7px;
+    background: #22c55e;
+    border-radius: 50%;
+}
+
+@media (max-width: 480px) {
+    .login-page {
+        padding: 16px;
+    }
+
+    .login-card {
+        padding: 27px 22px;
+    }
+}
+
+/* End SecureWatch login styles */
+
+/* Sidebar logout control */
+.logout-form {
+    margin: 18px 16px 20px;
+}
+
+.logout-button {
+    width: 100%;
+    padding: 11px 14px;
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.logout-button:hover {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+}
