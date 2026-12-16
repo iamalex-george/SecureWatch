@@ -1,6 +1,3 @@
-import sqlite3
-from datetime import datetime
-
 from flask import (
     Flask,
     render_template,
@@ -14,6 +11,8 @@ from flask import (
 )
 
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.utils import secure_filename
 
 from database.db import get_connection
@@ -21,14 +20,69 @@ from modules.incident_manager import IncidentManager
 from modules.incident_assessment import IncidentAssessment
 from modules.incident_investigation import IncidentInvestigation
 from modules.log_processor import LogProcessor
+from modules.timestamps import timestamp_order_key, utc_timestamp_text
 from modules.auth import auth_bp
+from modules.proxy import configure_client_ip_proxy
 
 app = Flask(__name__)
 app.config.from_object("config")
+app.wsgi_app = configure_client_ip_proxy(
+    app.wsgi_app,
+    app.config["TRUSTED_PROXY_HOPS"],
+)
 
 csrf = CSRFProtect(app)
 
 app.register_blueprint(auth_bp)
+
+
+def _recent_events_by_timestamp(connection, limit=10, batch_size=500):
+    """Scan events in bounded batches and retain only the newest rows.
+
+    Text timestamps cannot be safely limited or ordered by SQL across mixed
+    offsets. Batching avoids materializing the full event table in memory.
+    """
+    if limit <= 0:
+        return []
+    if batch_size <= 0:
+        raise ValueError("batch_size must be a positive integer")
+
+    recent = []
+    last_id = None
+
+    while True:
+        if last_id is None:
+            rows = connection.execute(text("""
+                SELECT id, event_timestamp, hostname, username, event_type, severity
+                FROM security_events
+                ORDER BY id
+                LIMIT :batch_size
+            """), {"batch_size": batch_size}).mappings().all()
+        else:
+            rows = connection.execute(text("""
+                SELECT id, event_timestamp, hostname, username, event_type, severity
+                FROM security_events
+                WHERE id > :last_id
+                ORDER BY id
+                LIMIT :batch_size
+            """), {
+                "last_id": last_id,
+                "batch_size": batch_size,
+            }).mappings().all()
+        if not rows:
+            break
+
+        batch = [dict(row) for row in rows]
+        last_id = batch[-1]["id"]
+        recent = sorted(
+            recent + batch,
+            key=lambda row: (
+                timestamp_order_key(row["event_timestamp"]), row["id"]
+            ),
+            reverse=True,
+        )[:limit]
+
+    return recent
 
 
 @app.context_processor
@@ -41,67 +95,46 @@ def inject_available_endpoints():
 @app.route("/")
 def home():
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
         # Total security events
-        cursor.execute("""
+        total_events = connection.execute(text("""
             SELECT COUNT(*) AS total
             FROM security_events
-        """)
-        total_events = cursor.fetchone()["total"]
+        """)).mappings().one()["total"]
 
         # Total security alerts
-        cursor.execute("""
+        total_alerts = connection.execute(text("""
             SELECT COUNT(*) AS total
             FROM alerts
-        """)
-        total_alerts = cursor.fetchone()["total"]
+        """)).mappings().one()["total"]
 
         # Total security incidents
-        cursor.execute("""
+        total_incidents = connection.execute(text("""
             SELECT COUNT(*) AS total
             FROM incidents
-        """)
-        total_incidents = cursor.fetchone()["total"]
+        """)).mappings().one()["total"]
 
         # Open incidents
-        cursor.execute("""
+        open_incidents = connection.execute(text("""
             SELECT COUNT(*) AS total
             FROM incidents
             WHERE status = 'Open'
-        """)
-        open_incidents = cursor.fetchone()["total"]
+        """)).mappings().one()["total"]
 
         # Alert severity distribution
-        cursor.execute("""
+        alert_severity = connection.execute(text("""
             SELECT severity, COUNT(*) AS total
             FROM alerts
             GROUP BY severity
-        """)
-        alert_severity = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """)).mappings().all()
+        alert_severity = [dict(row) for row in alert_severity]
 
         # Recent security events
-        cursor.execute("""
-            SELECT
-                id,
-                event_timestamp,
-                hostname,
-                username,
-                event_type,
-                severity
-            FROM security_events
-            ORDER BY datetime(event_timestamp) DESC, id DESC
-            LIMIT 10
-        """)
-        recent_events = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        recent_events = _recent_events_by_timestamp(connection)
 
         # Recent incidents
-        cursor.execute("""
+        recent_incidents = connection.execute(text("""
             SELECT
                 id,
                 title,
@@ -111,10 +144,8 @@ def home():
             FROM incidents
             ORDER BY id DESC
             LIMIT 5
-        """)
-        recent_incidents = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """)).mappings().all()
+        recent_incidents = [dict(row) for row in recent_incidents]
 
         return render_template(
             "dashboard.html",
@@ -204,7 +235,7 @@ def upload_logs():
         flash(str(error), "error")
         return redirect(url_for("events"))
 
-    except sqlite3.Error:
+    except SQLAlchemyError:
         app.logger.exception(
             "Database error while processing uploaded log file."
         )
@@ -228,10 +259,9 @@ def upload_logs():
 @app.route("/events")
 def events():
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        security_events = connection.execute(text("""
             SELECT
                 id,
                 event_timestamp,
@@ -241,14 +271,17 @@ def events():
                 severity,
                 description
             FROM security_events
-            ORDER BY datetime(event_timestamp) DESC, id DESC
-        """)
+        """)).mappings().all()
+        security_events = sorted(
+            (dict(row) for row in security_events),
+            key=lambda row: (
+                timestamp_order_key(row["event_timestamp"]),
+                row["id"],
+            ),
+            reverse=True,
+        )
 
-        security_events = [
-            dict(row) for row in cursor.fetchall()
-        ]
-
-        cursor.execute("""
+        import_history = connection.execute(text("""
             SELECT
                 id,
                 filename,
@@ -261,11 +294,8 @@ def events():
             FROM log_imports
             ORDER BY id DESC
             LIMIT 10
-        """)
-
-        import_history = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """)).mappings().all()
+        import_history = [dict(row) for row in import_history]
 
         import_results = get_flashed_messages(
             with_categories=True,
@@ -292,10 +322,9 @@ def events():
 @app.route("/alerts")
 def alerts():
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        security_alerts = connection.execute(text("""
             SELECT
                 a.id,
                 a.event_id,
@@ -325,11 +354,8 @@ def alerts():
                 ON a.id = ae.alert_id
             GROUP BY a.id
             ORDER BY a.id DESC
-        """)
-
-        security_alerts = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """)).mappings().all()
+        security_alerts = [dict(row) for row in security_alerts]
 
         return render_template(
             "alerts.html",
@@ -343,23 +369,20 @@ def alerts():
 @app.route("/events/<int:event_id>")
 def event_detail(event_id):
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        event_row = connection.execute(text("""
             SELECT *
             FROM security_events
-            WHERE id = ?
-        """, (event_id,))
-
-        event_row = cursor.fetchone()
+            WHERE id = :event_id
+        """), {"event_id": event_id}).mappings().first()
 
         if event_row is None:
             abort(404)
 
         event = dict(event_row)
 
-        cursor.execute("""
+        related_alerts = connection.execute(text("""
             SELECT
                 a.id,
                 a.title,
@@ -370,15 +393,12 @@ def event_detail(event_id):
             FROM alert_evidence ae
             JOIN alerts a
                 ON ae.alert_id = a.id
-            WHERE ae.event_id = ?
+            WHERE ae.event_id = :event_id
             ORDER BY a.id DESC
-        """, (event_id,))
+        """), {"event_id": event_id}).mappings().all()
+        related_alerts = [dict(row) for row in related_alerts]
 
-        related_alerts = [
-            dict(row) for row in cursor.fetchall()
-        ]
-
-        cursor.execute("""
+        related_incidents = connection.execute(text("""
             SELECT DISTINCT
                 i.id,
                 i.title,
@@ -389,13 +409,10 @@ def event_detail(event_id):
                 ON i.id = ia.incident_id
             JOIN alert_evidence ae
                 ON ia.alert_id = ae.alert_id
-            WHERE ae.event_id = ?
+            WHERE ae.event_id = :event_id
             ORDER BY i.id DESC
-        """, (event_id,))
-
-        related_incidents = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """), {"event_id": event_id}).mappings().all()
+        related_incidents = [dict(row) for row in related_incidents]
 
         return render_template(
             "event_detail.html",
@@ -411,23 +428,20 @@ def event_detail(event_id):
 @app.route("/alerts/<int:alert_id>")
 def alert_detail(alert_id):
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        alert_row = connection.execute(text("""
             SELECT *
             FROM alerts
-            WHERE id = ?
-        """, (alert_id,))
-
-        alert_row = cursor.fetchone()
+            WHERE id = :alert_id
+        """), {"alert_id": alert_id}).mappings().first()
 
         if alert_row is None:
             abort(404)
 
         alert = dict(alert_row)
 
-        cursor.execute("""
+        evidence_events = connection.execute(text("""
             SELECT
                 se.id,
                 se.event_timestamp,
@@ -441,17 +455,18 @@ def alert_detail(alert_id):
             FROM alert_evidence ae
             JOIN security_events se
                 ON ae.event_id = se.id
-            WHERE ae.alert_id = ?
-            ORDER BY
-                datetime(se.event_timestamp) ASC,
-                se.id ASC
-        """, (alert_id,))
+            WHERE ae.alert_id = :alert_id
+            ORDER BY se.id ASC
+        """), {"alert_id": alert_id}).mappings().all()
+        evidence_events = sorted(
+            (dict(row) for row in evidence_events),
+            key=lambda row: (
+                timestamp_order_key(row["event_timestamp"]),
+                row["id"],
+            ),
+        )
 
-        evidence_events = [
-            dict(row) for row in cursor.fetchall()
-        ]
-
-        cursor.execute("""
+        linked_incidents = connection.execute(text("""
             SELECT
                 i.id,
                 i.title,
@@ -460,13 +475,10 @@ def alert_detail(alert_id):
             FROM incident_alerts ia
             JOIN incidents i
                 ON ia.incident_id = i.id
-            WHERE ia.alert_id = ?
+            WHERE ia.alert_id = :alert_id
             ORDER BY i.id DESC
-        """, (alert_id,))
-
-        linked_incidents = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """), {"alert_id": alert_id}).mappings().all()
+        linked_incidents = [dict(row) for row in linked_incidents]
 
         return render_template(
             "alert_detail.html",
@@ -482,10 +494,9 @@ def alert_detail(alert_id):
 @app.route("/incidents")
 def incidents():
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        incident_records = connection.execute(text("""
             SELECT
                 i.id,
                 i.title,
@@ -506,11 +517,8 @@ def incidents():
                 ) AS note_count
             FROM incidents i
             ORDER BY i.id DESC
-        """)
-
-        incident_records = [
-            dict(row) for row in cursor.fetchall()
-        ]
+        """)).mappings().all()
+        incident_records = [dict(row) for row in incident_records]
 
         return render_template(
             "incidents.html",
@@ -524,10 +532,9 @@ def incidents():
 @app.route("/incidents/<int:incident_id>")
 def incident_detail(incident_id):
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        incident_row = connection.execute(text("""
             SELECT
                 id,
                 title,
@@ -537,10 +544,8 @@ def incident_detail(incident_id):
                 opened_at,
                 closed_at
             FROM incidents
-            WHERE id = ?
-        """, (incident_id,))
-
-        incident_row = cursor.fetchone()
+            WHERE id = :incident_id
+        """), {"incident_id": incident_id}).mappings().first()
 
         if incident_row is None:
             abort(404)
@@ -574,10 +579,9 @@ def incident_detail(incident_id):
 )
 def investigation_worksheet(incident_id):
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        incident_row = connection.execute(text("""
             SELECT
                 id,
                 title,
@@ -587,10 +591,8 @@ def investigation_worksheet(incident_id):
                 opened_at,
                 closed_at
             FROM incidents
-            WHERE id = ?
-        """, (incident_id,))
-
-        incident_row = cursor.fetchone()
+            WHERE id = :incident_id
+        """), {"incident_id": incident_id}).mappings().first()
 
         if incident_row is None:
             abort(404)
@@ -668,16 +670,13 @@ def investigation_worksheet(incident_id):
 @app.route("/incidents/<int:incident_id>/assessment")
 def incident_assessment(incident_id):
     connection = get_connection()
-    cursor = connection.cursor()
 
     try:
-        cursor.execute("""
+        incident_exists = connection.execute(text("""
             SELECT id
             FROM incidents
-            WHERE id = ?
-        """, (incident_id,))
-
-        incident_exists = cursor.fetchone()
+            WHERE id = :incident_id
+        """), {"incident_id": incident_id}).first()
 
         if incident_exists is None:
             abort(404)
@@ -705,16 +704,12 @@ def download_incident_report(incident_id):
     connection = get_connection()
 
     try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
+        incident_row = connection.execute(text("""
             SELECT id, title, severity, status, summary,
                    opened_at, closed_at
             FROM incidents
-            WHERE id = ?
-        """, (incident_id,))
-
-        incident_row = cursor.fetchone()
+            WHERE id = :incident_id
+        """), {"incident_id": incident_id}).mappings().first()
 
         if incident_row is None:
             abort(404)
@@ -736,9 +731,7 @@ def download_incident_report(incident_id):
     investigation = IncidentInvestigation()
     worksheet = investigation.get_worksheet(incident_id)
 
-    generated_at = datetime.now().astimezone().strftime(
-        "%Y-%m-%d %H:%M:%S %Z"
-    )
+    generated_at = utc_timestamp_text()
 
     report_html = render_template(
         "incident_report.html",

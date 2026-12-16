@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: securewatch
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    autoDeploy: false
+    envVars:
+      - key: SECUREWATCH_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: SECUREWATCH_SECRET_KEY
+        generateValue: true
+      - key: SECUREWATCH_DEBUG
+        value: "false"
+      - key: SECUREWATCH_AUTH_ENABLED
+        value: "true"
+      - key: SECUREWATCH_HTTPS_ONLY
+        value: "true"
+      - key: SECUREWATCH_TRUSTED_PROXY_HOPS
+        sync: false
+      - key: SECUREWATCH_MAX_CONTENT_LENGTH
+        value: "5242880"
+      - key: SECUREWATCH_DEMO_USERNAME
+        sync: false
+      - key: SECUREWATCH_DEMO_PASSWORD_HASH
+        sync: false
+      - key: DATABASE_URL
+        sync: false

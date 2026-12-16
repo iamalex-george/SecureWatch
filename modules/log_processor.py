@@ -1,9 +1,31 @@
 import hashlib
 import json
-from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy import insert, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
 from database.db import get_connection
+from database.models import log_imports, security_events
+from modules.timestamps import parse_timestamp, timestamp_order_key, utc_timestamp_text
+
+
+def _insert_on_conflict_do_nothing(connection, table, values, conflict_column):
+    """Build the SQLite/PostgreSQL Core insert used for import claiming."""
+    dialect_name = connection.dialect.name
+    if dialect_name == "sqlite":
+        insert_statement = sqlite_insert(table)
+    elif dialect_name == "postgresql":
+        insert_statement = postgresql_insert(table)
+    else:
+        raise RuntimeError(
+            f"Unsupported database dialect for log imports: {dialect_name}"
+        )
+
+    return insert_statement.values(**values).on_conflict_do_nothing(
+        index_elements=[conflict_column]
+    )
 
 
 class LogProcessor:
@@ -130,15 +152,11 @@ class LogProcessor:
         if not isinstance(timestamp, str) or not timestamp.strip():
             raise ValueError("Security event is missing a valid timestamp")
 
-        timestamp = timestamp.strip()
-
         try:
-            datetime.fromisoformat(
-                timestamp.replace("Z", "+00:00")
-            )
+            parse_timestamp(timestamp, require_timezone=True)
         except ValueError as error:
             raise ValueError(
-                "Security event contains an invalid ISO 8601 timestamp"
+                "Security event contains an invalid timestamp: " + str(error)
             ) from error
 
         if not isinstance(source, str) or not source.strip():
@@ -147,6 +165,7 @@ class LogProcessor:
         return {
             "source": source.strip(),
             "event_timestamp": timestamp,
+            "created_at": utc_timestamp_text(),
             "hostname": event.get("hostname"),
             "username": event.get("username"),
             "event_type": event.get("event_type"),
@@ -166,42 +185,21 @@ class LogProcessor:
         if not normalized_events:
             return 0
 
+        events_to_save = [
+            {
+                **event,
+                "created_at": event.get("created_at") or utc_timestamp_text(),
+            }
+            for event in normalized_events
+        ]
+
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            for event in normalized_events:
-                cursor.execute("""
-                    INSERT INTO security_events (
-                        source,
-                        event_timestamp,
-                        hostname,
-                        username,
-                        event_type,
-                        severity,
-                        description,
-                        raw_event
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    event["source"],
-                    event["event_timestamp"],
-                    event["hostname"],
-                    event["username"],
-                    event["event_type"],
-                    event["severity"],
-                    event["description"],
-                    event["raw_event"]
-                ))
-
-            connection.commit()
+            with connection.begin():
+                connection.execute(insert(security_events), events_to_save)
 
             return len(normalized_events)
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()
@@ -291,83 +289,52 @@ class LogProcessor:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            # Acquire the SQLite write lock before checking duplicates.
-            cursor.execute("BEGIN IMMEDIATE")
-
-            cursor.execute("""
-                SELECT id, status, imported_at
-                FROM log_imports
-                WHERE file_hash = ?
-            """, (file_hash,))
-
-            existing_import = cursor.fetchone()
-
-            if existing_import:
-                connection.rollback()
-
-                result = self._build_result(
-                    status="duplicate",
-                    file_hash=file_hash,
-                    already_imported=True,
-                    import_id=existing_import["id"]
+            with connection.begin():
+                claim_values = {
+                    "filename": Path(filename).name,
+                    "file_hash": file_hash,
+                    "source": source,
+                    "processed_events": self.processed_events,
+                    "failed_events": self.failed_events,
+                    "saved_events": len(normalized_events),
+                    "status": status,
+                    "imported_at": utc_timestamp_text(),
+                }
+                claim = _insert_on_conflict_do_nothing(
+                    connection,
+                    log_imports,
+                    claim_values,
+                    log_imports.c.file_hash,
                 )
+                claim_result = connection.execute(claim)
 
-                result["previous_status"] = existing_import["status"]
-                result["previous_imported_at"] = existing_import["imported_at"]
+                if claim_result.rowcount == 0:
+                    existing_import = connection.execute(
+                        select(
+                            log_imports.c.id,
+                            log_imports.c.status,
+                            log_imports.c.imported_at,
+                        ).where(log_imports.c.file_hash == file_hash)
+                    ).mappings().one()
 
-                return result
-
-            for event in normalized_events:
-                cursor.execute("""
-                    INSERT INTO security_events (
-                        source,
-                        event_timestamp,
-                        hostname,
-                        username,
-                        event_type,
-                        severity,
-                        description,
-                        raw_event
+                    result = self._build_result(
+                        status="duplicate",
+                        file_hash=file_hash,
+                        already_imported=True,
+                        import_id=existing_import["id"],
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    event["source"],
-                    event["event_timestamp"],
-                    event["hostname"],
-                    event["username"],
-                    event["event_type"],
-                    event["severity"],
-                    event["description"],
-                    event["raw_event"]
-                ))
+                    result["previous_status"] = existing_import["status"]
+                    result["previous_imported_at"] = existing_import["imported_at"]
+                    return result
 
-            cursor.execute("""
-                INSERT INTO log_imports (
-                    filename,
-                    file_hash,
-                    source,
-                    processed_events,
-                    failed_events,
-                    saved_events,
-                    status
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, (
-                Path(filename).name,
-                file_hash,
-                source,
-                self.processed_events,
-                self.failed_events,
-                len(normalized_events),
-                status
-            ))
+                import_id = connection.execute(
+                    select(log_imports.c.id).where(
+                        log_imports.c.file_hash == file_hash
+                    )
+                ).scalar_one()
 
-            import_id = cursor.lastrowid
-
-            # Events and import history commit together.
-            connection.commit()
+                if normalized_events:
+                    connection.execute(insert(security_events), normalized_events)
 
             return self._build_result(
                 status=status,
@@ -375,10 +342,6 @@ class LogProcessor:
                 import_id=import_id,
                 file_hash=file_hash
             )
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()

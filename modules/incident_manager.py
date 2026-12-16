@@ -1,4 +1,27 @@
+from sqlalchemy import insert, text, update
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
 from database.db import get_connection
+from database.models import incident_alerts, incident_notes, incidents
+from modules.timestamps import timestamp_order_key, utc_timestamp_text
+
+
+def _insert_do_nothing(connection, table, values, conflict_columns):
+    """Build a conflict-safe insert for the supported SQLite/PG dialects."""
+    if connection.dialect.name == "sqlite":
+        statement = sqlite_insert(table)
+    elif connection.dialect.name == "postgresql":
+        statement = postgresql_insert(table)
+    else:
+        raise RuntimeError(
+            "Incident linking requires SQLite or PostgreSQL; "
+            f"got {connection.dialect.name}."
+        )
+
+    return statement.values(**values).on_conflict_do_nothing(
+        index_elements=conflict_columns
+    )
 
 
 class IncidentManager:
@@ -15,22 +38,19 @@ class IncidentManager:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                INSERT INTO incidents (title, severity, summary)
-                VALUES (?, ?, ?)
-            """, (title, severity, summary))
-
-            incident_id = cursor.lastrowid
-
-            connection.commit()
+            with connection.begin():
+                incident_id = connection.execute(
+                    insert(incidents)
+                    .values(
+                        title=title,
+                        severity=severity,
+                        summary=summary,
+                        opened_at=utc_timestamp_text(),
+                    )
+                    .returning(incidents.c.id)
+                ).scalar_one()
 
             return incident_id
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()
@@ -47,21 +67,19 @@ class IncidentManager:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
+            with connection.begin():
+                result = connection.execute(_insert_do_nothing(
+                    connection,
+                    incident_alerts,
+                    {
+                        "incident_id": incident_id,
+                        "alert_id": alert_id,
+                        "linked_at": utc_timestamp_text(),
+                    },
+                    [incident_alerts.c.incident_id, incident_alerts.c.alert_id],
+                ))
 
-            cursor.execute("""
-                INSERT OR IGNORE INTO incident_alerts
-                (incident_id, alert_id)
-                VALUES (?, ?)
-            """, (incident_id, alert_id))
-
-            connection.commit()
-
-            return cursor.rowcount == 1
-
-        except Exception:
-            connection.rollback()
-            raise
+            return result.rowcount == 1
 
         finally:
             connection.close()
@@ -75,21 +93,19 @@ class IncidentManager:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
+            with connection.begin():
+                note_id = connection.execute(
+                    insert(incident_notes)
+                    .values(
+                        incident_id=incident_id,
+                        note_type=note_type,
+                        note=note,
+                        created_at=utc_timestamp_text(),
+                    )
+                    .returning(incident_notes.c.id)
+                ).scalar_one()
 
-            cursor.execute("""
-                INSERT INTO incident_notes
-                (incident_id, note_type, note)
-                VALUES (?, ?, ?)
-            """, (incident_id, note_type, note))
-
-            connection.commit()
-
-            return cursor.lastrowid
-
-        except Exception:
-            connection.rollback()
-            raise
+            return note_id
 
         finally:
             connection.close()
@@ -104,9 +120,7 @@ class IncidentManager:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute("""
+            result = connection.execute(text("""
                 WITH evidence_entries AS (
                     SELECT
                         se.id AS event_id,
@@ -136,7 +150,7 @@ class IncidentManager:
                         ON ae.alert_id = a.id
                     JOIN security_events se
                         ON ae.event_id = se.id
-                    WHERE ia.incident_id = ?
+                    WHERE ia.incident_id = :incident_id
                 ),
 
                 timeline_entries AS (
@@ -168,7 +182,7 @@ class IncidentManager:
                     FROM incident_alerts ia
                     JOIN alerts a
                         ON ia.alert_id = a.id
-                    WHERE ia.incident_id = ?
+                    WHERE ia.incident_id = :incident_id
 
                     UNION ALL
 
@@ -178,7 +192,7 @@ class IncidentManager:
                         COALESCE(note_type, 'General') ||
                         ': ' || note AS details
                     FROM incident_notes
-                    WHERE incident_id = ?
+                    WHERE incident_id = :incident_id
                 )
 
                 SELECT
@@ -186,12 +200,15 @@ class IncidentManager:
                     entry_type,
                     details
                 FROM timeline_entries
-                ORDER BY
-                    datetime(timeline_timestamp),
-                    entry_type
-            """, (incident_id, incident_id, incident_id))
+            """), {"incident_id": incident_id}).mappings().all()
 
-            return [dict(row) for row in cursor.fetchall()]
+            return sorted(
+                (dict(row) for row in result),
+                key=lambda row: (
+                    timestamp_order_key(row["timeline_timestamp"]),
+                    row["entry_type"],
+                ),
+            )
 
         finally:
             connection.close()
@@ -220,31 +237,26 @@ class IncidentManager:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                UPDATE incidents
-                SET status = ?,
-                    closed_at = CASE
-                        WHEN ? = 'Closed'
-                        THEN CURRENT_TIMESTAMP
-                        ELSE NULL
-                    END
-                WHERE id = ?
-            """, (new_status, new_status, incident_id))
-
-            if cursor.rowcount == 0:
-                raise ValueError(
-                    f"Incident {incident_id} does not exist."
+            with connection.begin():
+                result = connection.execute(
+                    update(incidents)
+                    .where(incidents.c.id == incident_id)
+                    .values(
+                        status=new_status,
+                        closed_at=(
+                            utc_timestamp_text()
+                            if new_status == "Closed"
+                            else None
+                        ),
+                    )
                 )
 
-            connection.commit()
+                if result.rowcount == 0:
+                    raise ValueError(
+                        f"Incident {incident_id} does not exist."
+                    )
 
             return True
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()

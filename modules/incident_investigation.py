@@ -1,4 +1,8 @@
+from sqlalchemy import insert, select, update
+
 from database.db import get_connection
+from database.models import incident_investigations, incidents
+from modules.timestamps import utc_timestamp_text
 
 
 class IncidentInvestigation:
@@ -36,14 +40,11 @@ class IncidentInvestigation:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT *
-                FROM incident_investigations
-                WHERE incident_id = ?
-            """, (incident_id,))
-
-            row = cursor.fetchone()
+            row = connection.execute(
+                select(incident_investigations).where(
+                    incident_investigations.c.incident_id == incident_id
+                )
+            ).mappings().first()
             return dict(row) if row else None
 
         finally:
@@ -55,80 +56,60 @@ class IncidentInvestigation:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute(
-                "SELECT id FROM incidents WHERE id = ?",
-                (incident_id,)
-            )
-
-            if cursor.fetchone() is None:
-                raise ValueError(
-                    f"Incident {incident_id} does not exist."
-                )
-
-            cursor.execute("""
-                SELECT id, review_status
-                FROM incident_investigations
-                WHERE incident_id = ?
-            """, (incident_id,))
-
-            existing = cursor.fetchone()
-
-            if existing and existing["review_status"] != "Draft":
-                raise ValueError(
-                    "Only draft worksheets can be edited."
-                )
-
-            if existing:
-                cursor.execute("""
-                    UPDATE incident_investigations
-                    SET analyst_name = ?,
-                        investigation_summary = ?,
-                        suspicious_indicators = ?,
-                        potential_impact = ?,
-                        recommended_actions = ?,
-                        additional_observations = ?,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE incident_id = ?
-                """, (
-                    cleaned["analyst_name"],
-                    cleaned["investigation_summary"],
-                    cleaned["suspicious_indicators"],
-                    cleaned["potential_impact"],
-                    cleaned["recommended_actions"],
-                    cleaned["additional_observations"],
-                    incident_id
-                ))
-
-            else:
-                cursor.execute("""
-                    INSERT INTO incident_investigations (
-                        incident_id,
-                        analyst_name,
-                        investigation_summary,
-                        suspicious_indicators,
-                        potential_impact,
-                        recommended_actions,
-                        additional_observations
+            with connection.begin():
+                exists = connection.execute(
+                    select(incidents.c.id).where(incidents.c.id == incident_id)
+                ).first()
+                if exists is None:
+                    raise ValueError(
+                        f"Incident {incident_id} does not exist."
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    incident_id,
-                    cleaned["analyst_name"],
-                    cleaned["investigation_summary"],
-                    cleaned["suspicious_indicators"],
-                    cleaned["potential_impact"],
-                    cleaned["recommended_actions"],
-                    cleaned["additional_observations"]
-                ))
 
-            connection.commit()
+                existing = connection.execute(
+                    select(
+                        incident_investigations.c.id,
+                        incident_investigations.c.review_status,
+                    ).where(
+                        incident_investigations.c.incident_id == incident_id
+                    )
+                ).mappings().first()
+
+                if existing and existing["review_status"] != "Draft":
+                    raise ValueError(
+                        "Only draft worksheets can be edited."
+                    )
+
+                values = {
+                    field: cleaned[field]
+                    for field in self.FIELDS
+                }
+                if existing:
+                    result = connection.execute(
+                        update(incident_investigations)
+                        .where(
+                            incident_investigations.c.incident_id == incident_id,
+                            incident_investigations.c.review_status == "Draft",
+                        )
+                        .values(
+                            **values,
+                            updated_at=utc_timestamp_text(),
+                        )
+                    )
+                    if result.rowcount == 0:
+                        raise ValueError(
+                            "Only draft worksheets can be edited."
+                        )
+                else:
+                    connection.execute(
+                        insert(incident_investigations).values(
+                            incident_id=incident_id,
+                            **values,
+                            created_at=utc_timestamp_text(),
+                            updated_at=utc_timestamp_text(),
+                        )
+                    )
+
             return True
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()
@@ -151,86 +132,64 @@ class IncidentInvestigation:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute(
-                "SELECT id FROM incidents WHERE id = ?",
-                (incident_id,)
-            )
-
-            if cursor.fetchone() is None:
-                raise ValueError(
-                    f"Incident {incident_id} does not exist."
-                )
-
-            cursor.execute("""
-                SELECT id, review_status
-                FROM incident_investigations
-                WHERE incident_id = ?
-            """, (incident_id,))
-
-            existing = cursor.fetchone()
-
-            if existing and existing["review_status"] != "Draft":
-                raise ValueError(
-                    "Only draft worksheets can be submitted."
-                )
-
-            if existing:
-                cursor.execute("""
-                    UPDATE incident_investigations
-                    SET analyst_name = ?,
-                        investigation_summary = ?,
-                        suspicious_indicators = ?,
-                        potential_impact = ?,
-                        recommended_actions = ?,
-                        additional_observations = ?,
-                        review_status = 'Submitted for Review',
-                        submitted_at = CURRENT_TIMESTAMP,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE incident_id = ?
-                """, (
-                    cleaned["analyst_name"],
-                    cleaned["investigation_summary"],
-                    cleaned["suspicious_indicators"],
-                    cleaned["potential_impact"],
-                    cleaned["recommended_actions"],
-                    cleaned["additional_observations"],
-                    incident_id
-                ))
-
-            else:
-                cursor.execute("""
-                    INSERT INTO incident_investigations (
-                        incident_id,
-                        analyst_name,
-                        investigation_summary,
-                        suspicious_indicators,
-                        potential_impact,
-                        recommended_actions,
-                        additional_observations,
-                        review_status,
-                        submitted_at
+            with connection.begin():
+                exists = connection.execute(
+                    select(incidents.c.id).where(incidents.c.id == incident_id)
+                ).first()
+                if exists is None:
+                    raise ValueError(
+                        f"Incident {incident_id} does not exist."
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?,
-                            'Submitted for Review',
-                            CURRENT_TIMESTAMP)
-                """, (
-                    incident_id,
-                    cleaned["analyst_name"],
-                    cleaned["investigation_summary"],
-                    cleaned["suspicious_indicators"],
-                    cleaned["potential_impact"],
-                    cleaned["recommended_actions"],
-                    cleaned["additional_observations"]
-                ))
 
-            connection.commit()
+                existing = connection.execute(
+                    select(
+                        incident_investigations.c.id,
+                        incident_investigations.c.review_status,
+                    ).where(
+                        incident_investigations.c.incident_id == incident_id
+                    )
+                ).mappings().first()
+
+                if existing and existing["review_status"] != "Draft":
+                    raise ValueError(
+                        "Only draft worksheets can be submitted."
+                    )
+
+                values = {
+                    field: cleaned[field]
+                    for field in self.FIELDS
+                }
+                if existing:
+                    result = connection.execute(
+                        update(incident_investigations)
+                        .where(
+                            incident_investigations.c.incident_id == incident_id,
+                            incident_investigations.c.review_status == "Draft",
+                        )
+                        .values(
+                            **values,
+                            review_status="Submitted for Review",
+                            submitted_at=utc_timestamp_text(),
+                            updated_at=utc_timestamp_text(),
+                        )
+                    )
+                    if result.rowcount == 0:
+                        raise ValueError(
+                            "Only draft worksheets can be submitted."
+                        )
+                else:
+                    connection.execute(
+                        insert(incident_investigations).values(
+                            incident_id=incident_id,
+                            **values,
+                            review_status="Submitted for Review",
+                            submitted_at=utc_timestamp_text(),
+                            created_at=utc_timestamp_text(),
+                            updated_at=utc_timestamp_text(),
+                        )
+                    )
+
             return True
-
-        except Exception:
-            connection.rollback()
-            raise
 
         finally:
             connection.close()
@@ -249,34 +208,28 @@ class IncidentInvestigation:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                UPDATE incident_investigations
-                SET review_status = 'Reviewed',
-                    reviewer_name = ?,
-                    review_notes = ?,
-                    reviewed_at = CURRENT_TIMESTAMP,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE incident_id = ?
-                  AND review_status = 'Submitted for Review'
-            """, (
-                reviewer_name,
-                review_notes,
-                incident_id
-            ))
-
-            if cursor.rowcount == 0:
-                raise ValueError(
-                    "No submitted worksheet exists for this incident."
+            with connection.begin():
+                result = connection.execute(
+                    update(incident_investigations)
+                    .where(
+                        incident_investigations.c.incident_id == incident_id,
+                        incident_investigations.c.review_status == "Submitted for Review",
+                    )
+                    .values(
+                        review_status="Reviewed",
+                        reviewer_name=reviewer_name,
+                        review_notes=review_notes,
+                        reviewed_at=utc_timestamp_text(),
+                        updated_at=utc_timestamp_text(),
+                    )
                 )
 
-            connection.commit()
-            return True
+                if result.rowcount == 0:
+                    raise ValueError(
+                        "No submitted worksheet exists for this incident."
+                    )
 
-        except Exception:
-            connection.rollback()
-            raise
+            return True
 
         finally:
             connection.close()

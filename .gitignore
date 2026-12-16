@@ -40,3 +40,6 @@ Thumbs.db
 
 # Superseded technical report
 SecureWatch_Technical_Report.pdf
+
+# Vercel local configuration and cache
+.vercel/
