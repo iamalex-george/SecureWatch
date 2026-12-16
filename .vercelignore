@@ -1,0 +1,28 @@
+# Local Python environment and caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+backups/
+
+# Portfolio evidence and generated reports
+evidence/
+publication_redacted/
+reports/
+SecureWatch_Technical_Project_Report.pdf
+SecureWatch_Technical_Report.pdf
+
+# Development and test artifacts
+tests/
+AGENTS.md
+render.yaml
+.git/

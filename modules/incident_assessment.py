@@ -1,4 +1,15 @@
+from sqlalchemy import select
+
 from database.db import get_connection
+from database.models import (
+    alert_evidence,
+    alerts as alerts_table,
+    incident_alerts,
+    incident_notes,
+    incidents,
+    security_events,
+)
+from modules.timestamps import timestamp_order_key
 
 
 class IncidentAssessment:
@@ -17,16 +28,10 @@ class IncidentAssessment:
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
             # Retrieve the incident record.
-            cursor.execute("""
-                SELECT *
-                FROM incidents
-                WHERE id = ?
-            """, (incident_id,))
-
-            incident = cursor.fetchone()
+            incident = connection.execute(
+                select(incidents).where(incidents.c.id == incident_id)
+            ).mappings().first()
 
             if incident is None:
                 raise ValueError(
@@ -35,73 +40,96 @@ class IncidentAssessment:
 
             # Retrieve alerts and every event linked through
             # the alert_evidence relationship.
-            cursor.execute("""
-                SELECT
-                    a.id AS alert_id,
-                    a.rule_name,
-                    a.title AS alert_title,
-                    a.description AS alert_description,
-                    a.severity AS alert_severity,
-                    a.status AS alert_status,
-                    ae.evidence_role,
-                    se.id AS event_id,
-                    se.source,
-                    se.event_timestamp,
-                    se.hostname,
-                    se.username,
-                    se.event_type,
-                    se.severity AS event_severity,
-                    se.description AS event_description
-                FROM incident_alerts ia
-                JOIN alerts a
-                    ON ia.alert_id = a.id
-                LEFT JOIN alert_evidence ae
-                    ON ae.alert_id = a.id
-                LEFT JOIN security_events se
-                    ON ae.event_id = se.id
-                WHERE ia.incident_id = ?
-                ORDER BY
-                    a.id,
-                    datetime(se.event_timestamp),
-                    se.id
-            """, (incident_id,))
-
+            evidence_statement = (
+                select(
+                    alerts_table.c.id.label("alert_id"),
+                    alerts_table.c.rule_name,
+                    alerts_table.c.title.label("alert_title"),
+                    alerts_table.c.description.label("alert_description"),
+                    alerts_table.c.severity.label("alert_severity"),
+                    alerts_table.c.status.label("alert_status"),
+                    alert_evidence.c.evidence_role,
+                    security_events.c.id.label("event_id"),
+                    security_events.c.source,
+                    security_events.c.event_timestamp,
+                    security_events.c.hostname,
+                    security_events.c.username,
+                    security_events.c.event_type,
+                    security_events.c.severity.label("event_severity"),
+                    security_events.c.description.label("event_description"),
+                )
+                .select_from(
+                    incident_alerts
+                    .join(
+                        alerts_table,
+                        incident_alerts.c.alert_id == alerts_table.c.id,
+                    )
+                    .outerjoin(
+                        alert_evidence,
+                        alert_evidence.c.alert_id == alerts_table.c.id,
+                    )
+                    .outerjoin(
+                        security_events,
+                        alert_evidence.c.event_id == security_events.c.id,
+                    )
+                )
+                .where(incident_alerts.c.incident_id == incident_id)
+                .order_by(alerts_table.c.id)
+            )
             evidence = [
-                dict(row) for row in cursor.fetchall()
+                dict(row)
+                for row in connection.execute(evidence_statement).mappings().all()
             ]
+            evidence.sort(
+                key=lambda row: (
+                    row["alert_id"],
+                    timestamp_order_key(row["event_timestamp"]),
+                    row["event_id"] or 0,
+                )
+            )
 
             # Retrieve investigation notes.
-            cursor.execute("""
-                SELECT
-                    id,
-                    note_type,
-                    note,
-                    created_at
-                FROM incident_notes
-                WHERE incident_id = ?
-                ORDER BY created_at, id
-            """, (incident_id,))
-
+            notes_statement = (
+                select(
+                    incident_notes.c.id,
+                    incident_notes.c.note_type,
+                    incident_notes.c.note,
+                    incident_notes.c.created_at,
+                )
+                .where(incident_notes.c.incident_id == incident_id)
+                .order_by(incident_notes.c.id)
+            )
             notes = [
-                dict(row) for row in cursor.fetchall()
+                dict(row)
+                for row in connection.execute(notes_statement).mappings().all()
             ]
+            notes.sort(
+                key=lambda row: (
+                    timestamp_order_key(row["created_at"]), row["id"]
+                )
+            )
 
             # Keep a distinct alert list for existing assessment
             # and response-recommendation methods.
-            alerts = cursor.execute("""
-                SELECT
-                    a.id AS alert_id,
-                    a.rule_name,
-                    a.title AS alert_title,
-                    a.description AS alert_description,
-                    a.severity AS alert_severity,
-                    a.status AS alert_status
-                FROM incident_alerts ia
-                JOIN alerts a
-                    ON ia.alert_id = a.id
-                WHERE ia.incident_id = ?
-                ORDER BY a.id
-            """, (incident_id,)).fetchall()
+            alerts_statement = (
+                select(
+                    alerts_table.c.id.label("alert_id"),
+                    alerts_table.c.rule_name,
+                    alerts_table.c.title.label("alert_title"),
+                    alerts_table.c.description.label("alert_description"),
+                    alerts_table.c.severity.label("alert_severity"),
+                    alerts_table.c.status.label("alert_status"),
+                )
+                .select_from(
+                    incident_alerts.join(
+                        alerts_table,
+                        incident_alerts.c.alert_id == alerts_table.c.id,
+                    )
+                )
+                .where(incident_alerts.c.incident_id == incident_id)
+                .order_by(alerts_table.c.id)
+            )
+            alerts = connection.execute(alerts_statement).mappings().all()
 
             return {
                 "incident": dict(incident),
@@ -207,7 +235,7 @@ class IncidentAssessment:
             events = sorted(
                 unique_events.values(),
                 key=lambda item: (
-                    item["event_timestamp"] or "",
+                    timestamp_order_key(item["event_timestamp"]),
                     item["event_id"]
                 )
             )
@@ -461,7 +489,7 @@ class IncidentAssessment:
         events = sorted(
             unique_events.values(),
             key=lambda item: (
-                item["event_timestamp"] or "",
+                timestamp_order_key(item["event_timestamp"]),
                 item["event_id"]
             )
         )
@@ -511,12 +539,8 @@ class IncidentAssessment:
             "event_types": event_types,
             "usernames": usernames,
             "hostnames": hostnames,
-            "first_event_timestamp": (
-                min(timestamps) if timestamps else None
-            ),
-            "last_event_timestamp": (
-                max(timestamps) if timestamps else None
-            ),
+            "first_event_timestamp": timestamps[0] if timestamps else None,
+            "last_event_timestamp": timestamps[-1] if timestamps else None,
             "evidence_associations": {
                 "trigger": evidence_roles["trigger"],
                 "supporting": evidence_roles["supporting"]

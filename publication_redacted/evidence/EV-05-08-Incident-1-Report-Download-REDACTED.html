@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureWatch | Incident Report #1</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .report {
+            max-width: 1050px;
+            margin: auto;
+            padding: 40px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+
+        .report-header {
+            padding-bottom: 25px;
+            margin-bottom: 25px;
+            border-bottom: 3px solid #1d4ed8;
+        }
+
+        .brand {
+            color: #1d4ed8;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            margin: 10px 0 5px;
+            font-size: 27px;
+        }
+
+        h2 {
+            margin: 0 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 17px;
+        }
+
+        h3 {
+            margin: 18px 0 8px;
+            font-size: 14px;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        .metadata {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 25px;
+            margin-top: 20px;
+        }
+
+        .metadata p,
+        .field p {
+            margin: 5px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            margin: 28px 0;
+            page-break-inside: auto;
+        }
+
+        .field {
+            margin: 13px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .field strong {
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .finding,
+        .note,
+        .worksheet {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            page-break-inside: avoid;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 3px 9px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            margin: 12px 0;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th,
+        td {
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+
+        ul {
+            padding-left: 22px;
+        }
+
+        li {
+            margin: 5px 0;
+        }
+
+        .empty {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .report-footer {
+            margin-top: 40px;
+            padding-top: 15px;
+            border-top: 1px solid #cbd5e1;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .report {
+                max-width: none;
+                padding: 15px;
+                border: none;
+            }
+
+            .section,
+            .finding,
+            .note,
+            .worksheet {
+                break-inside: avoid;
+            }
+
+            table {
+                break-inside: auto;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+        }
+
+        @media screen and (max-width: 650px) {
+            body {
+                padding: 10px;
+            }
+
+            .report {
+                padding: 20px;
+            }
+
+            .metadata {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<main class="report">
+
+    <header class="report-header">
+        <div class="brand">SECUREWATCH | SECURITY OPERATIONS</div>
+        <h1>Incident Investigation Report</h1>
+        <p class="muted">All event and incident data in this report are synthetic demonstration fixtures.</p>
+        <p class="muted">Suspicious Login Activity on LAB-HOST-01</p>
+
+        <div class="metadata">
+            <p><strong>Incident ID:</strong> 1</p>
+            <p><strong>Severity:</strong> Medium</p>
+            <p><strong>Status:</strong> Open</p>
+            <p><strong>Investigation Priority:</strong> High</p>
+            <p><strong>Report Generated:</strong> 2026-11-30 16:53:41 EST</p>
+            <p><strong>Prepared By:</strong> SecureWatch Demonstration Team</p>
+        </div>
+    </header>
+
+    <section class="section">
+        <h2>1. Incident Overview</h2>
+
+        <div class="field">
+            <strong>Incident Summary</strong>
+            <p>Multiple failed login attempts for synthetic-user were followed by a successful login on LAB-HOST-01. The related activity occurred between 08:05 and 08:07 on 2026-11-21.</p>
+        </div>
+
+        <div class="metadata">
+            <p><strong>Opened:</strong> 2026-11-26 07:22:56</p>
+            <p><strong>Closed:</strong> Not closed</p>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>2. Evidence Inventory</h2>
+
+        <div class="metadata">
+            <p><strong>Unique Security Events:</strong> 7</p>
+            <p><strong>Linked Alerts:</strong> 2</p>
+            <p><strong>Assessment Findings:</strong> 2</p>
+            <p><strong>Investigation Notes:</strong> 3</p>
+            <p><strong>Trigger Associations:</strong> 2</p>
+            <p><strong>Supporting Associations:</strong> 8</p>
+            <p><strong>Affected Accounts:</strong> synthetic-user</p>
+            <p><strong>Affected Hosts:</strong> LAB-HOST-01</p>
+            <p><strong>First Recorded Event:</strong> 2026-11-21T08:05:00</p>
+            <p><strong>Last Recorded Event:</strong> 2026-11-21T08:07:00</p>
+        </div>
+
+        <div class="field">
+            <strong>Event IDs</strong>
+            <p>2, 11, 3, 12, 4, 13, 5</p>
+        </div>
+
+        <h3>Event Type Distribution</h3>
+
+
+        <table>
+            <thead>
+                <tr><th>Event Type</th><th>Count</th></tr>
+            </thead>
+            <tbody>
+
+                <tr><td>login_failed</td><td>6</td></tr>
+
+                <tr><td>login_success</td><td>1</td></tr>
+
+            </tbody>
+        </table>
+
+    </section>
+
+    <section class="section">
+        <h2>3. Assessment Findings</h2>
+
+
+
+            <article class="finding">
+                <h3>Repeated Failed Login Attempts</h3>
+
+                <p><strong>Alert ID:</strong> 2</p>
+                <p><strong>Detection Rule:</strong> repeated_failed_login_detection</p>
+                <p><strong>Priority:</strong> High</p>
+                <p><strong>Evidence Events:</strong> 3</p>
+
+                <div class="field">
+                    <strong>Observation</strong>
+                    <p>3 unique event(s): 3 login_failed event(s). Account(s): synthetic-user. Host(s): LAB-HOST-01. Recorded between 2026-11-21T08:05:00 and 2026-11-21T08:06:00.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Potential Impact</strong>
+                    <p>If unauthorized, the activity could indicate an attempt to gain access to the account.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Investigation Unknowns</strong>
+                    <p>The source of the attempts, the identity of the operator, and whether the activity was authorized are not established.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Evidence Summary</strong>
+                    <p>3 unique event(s): 3 login_failed event(s). Account(s): synthetic-user. Host(s): LAB-HOST-01.</p>
+                </div>
+            </article>
+
+            <article class="finding">
+                <h3>Successful Login After Repeated Failures</h3>
+
+                <p><strong>Alert ID:</strong> 3</p>
+                <p><strong>Detection Rule:</strong> successful_login_after_failures_detection</p>
+                <p><strong>Priority:</strong> High</p>
+                <p><strong>Evidence Events:</strong> 7</p>
+
+                <div class="field">
+                    <strong>Observation</strong>
+                    <p>7 unique event(s): 6 login_failed event(s), 1 login_success event(s). Account(s): synthetic-user. Host(s): LAB-HOST-01. Recorded between 2026-11-21T08:05:00 and 2026-11-21T08:07:00.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Potential Impact</strong>
+                    <p>If unauthorized, the successful login could provide access to the affected account and its permitted resources.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Investigation Unknowns</strong>
+                    <p>The identity of the user, authentication context, and authorization of the login are not established.</p>
+                </div>
+
+                <div class="field">
+                    <strong>Evidence Summary</strong>
+                    <p>7 unique event(s): 6 login_failed event(s), 1 login_success event(s). Account(s): synthetic-user. Host(s): LAB-HOST-01.</p>
+                </div>
+            </article>
+
+
+    </section>
+
+    <section class="section">
+        <h2>4. Evidence Timeline</h2>
+
+
+            <h3>Repeated Failed Login Attempts</h3>
+
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Timestamp</th>
+                        <th>Event Type</th>
+                        <th>Account</th>
+                        <th>Host</th>
+                        <th>Severity</th>
+                        <th>Evidence Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <td>2</td>
+                        <td>2026-11-21T08:05:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>3</td>
+                        <td>2026-11-21T08:05:30</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>4</td>
+                        <td>2026-11-21T08:06:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>trigger</td>
+                    </tr>
+
+                </tbody>
+            </table>
+
+
+            <h3>Successful Login After Repeated Failures</h3>
+
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event ID</th>
+                        <th>Timestamp</th>
+                        <th>Event Type</th>
+                        <th>Account</th>
+                        <th>Host</th>
+                        <th>Severity</th>
+                        <th>Evidence Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <td>2</td>
+                        <td>2026-11-21T08:05:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>11</td>
+                        <td>2026-11-21T08:05:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>3</td>
+                        <td>2026-11-21T08:05:30</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>12</td>
+                        <td>2026-11-21T08:05:30</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>4</td>
+                        <td>2026-11-21T08:06:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>13</td>
+                        <td>2026-11-21T08:06:00</td>
+                        <td>login_failed</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>supporting</td>
+                    </tr>
+
+                    <tr>
+                        <td>5</td>
+                        <td>2026-11-21T08:07:00</td>
+                        <td>login_success</td>
+                        <td>synthetic-user</td>
+                        <td>LAB-HOST-01</td>
+                        <td>Medium</td>
+                        <td>trigger</td>
+                    </tr>
+
+                </tbody>
+            </table>
+
+
+    </section>
+
+    <section class="section">
+        <h2>5. Analyst Investigation Worksheet</h2>
+
+
+        <div class="worksheet">
+            <p><strong>Review Status:</strong>
+                <span class="status">Submitted for Review</span>
+            </p>
+
+            <p><strong>Analyst:</strong> Synthetic Analyst</p>
+
+            <div class="field">
+                <strong>Investigation Summary</strong>
+                <p>Investigated multiple failed login attempts for synthetic-user on LAB-HOST-01, followed by a successful login at 08:07 on 2026-11-21.</p>
+            </div>
+
+            <div class="field">
+                <strong>Suspicious Indicators</strong>
+                <p>Three failed login attempts were recorded between 08:05 and 08:06, followed by a successful login. This sequence may indicate an attempted unauthorized access.</p>
+            </div>
+
+            <div class="field">
+                <strong>Potential Impact</strong>
+                <p>If the successful login was unauthorized, the account and resources accessible through LAB-HOST-01 may have been exposed. Actual compromise has not been established.</p>
+            </div>
+
+            <div class="field">
+                <strong>Recommended Actions</strong>
+                <p>Verify whether the successful login was authorized, review the account&#39;s authentication history, inspect related host activity, and escalate suspicious findings for senior analyst review.</p>
+            </div>
+
+            <div class="field">
+                <strong>Additional Observations</strong>
+                <p>The records are synthetic laboratory data. They demonstrate a suspicious authentication sequence but do not establish actual account compromise.</p>
+            </div>
+
+            <p><strong>Submitted:</strong> 2026-11-30 21:40:20</p>
+
+
+        </div>
+
+    </section>
+
+    <section class="section">
+        <h2>6. Investigation Notes</h2>
+
+
+
+            <article class="note">
+                <p><strong>Note Type:</strong> Observation</p>
+                <p><strong>Recorded:</strong> 2026-11-26 07:29:07</p>
+                <p>Three failed login attempts for synthetic-user were recorded between 08:05 and 08:06 on 2026-11-21, followed by a successful login at 08:07.</p>
+            </article>
+
+            <article class="note">
+                <p><strong>Note Type:</strong> Assessment</p>
+                <p><strong>Recorded:</strong> 2026-11-26 07:29:07</p>
+                <p>The login sequence is suspicious and may indicate a possible unauthorized access attempt. The synthetic records alone do not establish account compromise.</p>
+            </article>
+
+            <article class="note">
+                <p><strong>Note Type:</strong> Recommendation</p>
+                <p><strong>Recorded:</strong> 2026-11-26 07:29:07</p>
+                <p>Review the successful login context and verify whether the activity was authorized. Investigate any related account or host activity.</p>
+            </article>
+
+
+    </section>
+
+    <section class="section">
+        <h2>7. Response Recommendations</h2>
+
+
+            <h3>Containment</h3>
+
+
+            <ul>
+
+                <li>Review the affected account and consider temporary access restrictions if unauthorized activity is suspected.</li>
+
+                <li>Verify the successful login and consider restricting the affected session if it is confirmed or strongly suspected to be unauthorized.</li>
+
+            </ul>
+
+
+            <h3>Eradication</h3>
+
+
+            <ul>
+
+                <li>If compromise is confirmed, reset affected credentials and remove unauthorized access.</li>
+
+                <li>If unauthorized access is confirmed, revoke untrusted sessions and reset affected credentials.</li>
+
+            </ul>
+
+
+            <h3>Recovery</h3>
+
+
+            <ul>
+
+                <li>Restore legitimate account access after verification and security checks.</li>
+
+                <li>Verify account integrity and restore legitimate access after investigation.</li>
+
+            </ul>
+
+
+            <h3>Prevention</h3>
+
+
+            <ul>
+
+                <li>Apply appropriate account lockout controls, authentication monitoring, and multi-factor authentication where supported.</li>
+
+                <li>Monitor unusual login sequences and strengthen authentication controls.</li>
+
+            </ul>
+
+
+    </section>
+
+    <footer class="report-footer">
+        <p>
+            SecureWatch — Mini-SOC Security Monitoring and Incident Response Platform.
+        </p>
+        <p>
+            This report consolidates records available in SecureWatch at the time
+            of generation. Findings and recommendations should be validated
+            against the underlying evidence and organizational procedures.
+        </p>
+        <p>Prepared by SecureWatch Demonstration Team | Cybersecurity Operations</p>
+    </footer>
+
+</main>
+</body>
+</html>
